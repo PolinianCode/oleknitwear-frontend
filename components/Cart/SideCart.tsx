@@ -8,7 +8,7 @@ import Link from "next/link";
 
 export default function SideCart() {
     const { cart, isCartOpen, setIsCartOpen, updateQuantity, removeFromCart, totalPrice, isLoading } = useCart();
-    const { symbol, currency } = useCurrency();
+    const { formatPrice } = useCurrency();
 
     return (
         <>
@@ -60,7 +60,7 @@ export default function SideCart() {
                                                 <span className="w-8 text-center text-xs">{item.quantity}</span>
                                                 <button disabled={isLoading} onClick={() => updateQuantity(item.id, 1)} className="p-1 disabled:opacity-50 hover:cursor-pointer"><Plus size={12} /></button>
                                             </div>
-                                            <p className="text-sm font-medium">{symbol}{item.price * item.quantity}</p>
+                                            <p className="text-sm font-medium">{formatPrice(item.price * item.quantity)}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -72,7 +72,7 @@ export default function SideCart() {
                         <div className="p-6 border-t border-stone-100 space-y-6">
                             <div className="flex justify-between items-end">
                                 <span className="text-[10px] uppercase tracking-[0.2em] text-stone-400 font-bold">Subtotal</span>
-                                <span className="text-2xl font-serif">{symbol}{totalPrice}</span>
+                                <span className="text-2xl font-serif">{formatPrice(totalPrice)}</span>
                             </div>
                             <p className="text-[10px] text-stone-400 leading-relaxed italic">
                                 Shipping is free for orders worldwide.

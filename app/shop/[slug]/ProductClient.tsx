@@ -23,19 +23,13 @@ export default function ProductClient({ product, category, images, relatedProduc
   const [quantity, setQuantity] = useState(1);
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist, isLoading: isWishlistLoading } = useWishlist();
-  const { getPrice } = useCurrency();
+  const { getPrice, formatPrice } = useCurrency();
 
   const priceInfo = getPrice(product);
   const inWishlist = isInWishlist(String(product.id));
 
   const handleAddToCart = () => {
-    addToCart({
-      id: product.id,
-      name: product.name,
-      price: priceInfo.salePrice ?? priceInfo.price,
-      quantity: quantity,
-      image: images[0] || "/images/placeholder.png",
-    });
+    addToCart(product, quantity);
   };
 
   useEffect(() => {
@@ -76,15 +70,15 @@ export default function ProductClient({ product, category, images, relatedProduc
                   {priceInfo.salePrice ? (
                     <>
                       <p className="text-2xl font-light text-red-500">
-                        {priceInfo.symbol}{priceInfo.salePrice}
+                        {formatPrice(priceInfo.salePrice)}
                       </p>
                       <p className="text-lg font-light text-stone-400 line-through">
-                        {priceInfo.symbol}{priceInfo.price}
+                        {formatPrice(priceInfo.price)}
                       </p>
                     </>
                   ) : (
                     <p className="text-2xl font-light text-stone-600">
-                      {priceInfo.symbol}{priceInfo.price}
+                      {formatPrice(priceInfo.price)}
                     </p>
                   )}
                 </div>

@@ -31,6 +31,26 @@ interface CurrencyContextType {
 
 const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined);
 
+export interface PricedProduct {
+    is_sale: boolean;
+    price_usd: number;
+    price_eur: number;
+    price_pln: number;
+    price_uah: number;
+    sale_price_usd?: number | null;
+    sale_price_eur?: number | null;
+    sale_price_pln?: number | null;
+    sale_price_uah?: number | null;
+}
+
+export function resolveUnitPrice(product: PricedProduct, currency: CurrencyCode): number {
+    const key = currency.toLowerCase() as "usd" | "eur" | "pln" | "uah";
+    const salePrice = product[`sale_price_${key}`];
+
+    if (product.is_sale && salePrice) return salePrice;
+    return product[`price_${key}`] ?? 0;
+}
+
 function getPriceFields(product: ApiProduct, currency: CurrencyCode): PriceInfo {
     const symbol = CURRENCY_SYMBOLS[currency];
     const key = currency.toLowerCase() as "usd" | "eur" | "pln" | "uah";
@@ -64,7 +84,12 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     );
 
     const formatPrice = useCallback(
-        (amount: number) => `${CURRENCY_SYMBOLS[currency]}${amount}`,
+        (amount: number) =>
+            new Intl.NumberFormat("en-US", {
+                style: "currency",
+                currency,
+                currencyDisplay: "narrowSymbol",
+            }).format(amount),
         [currency]
     );
 

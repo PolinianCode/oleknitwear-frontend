@@ -66,7 +66,7 @@ function submitToWayForPay(formData: PaymentFormData) {
 export default function CheckoutPage() {
     const { user, isLoading: authLoading } = useAuth();
     const { cart, totalPrice, isLoading: cartLoading } = useCart();
-    const { currency, symbol } = useCurrency();
+    const { currency, formatPrice } = useCurrency();
     const router = useRouter();
 
     const [form, setForm] = useState({
@@ -241,7 +241,7 @@ export default function CheckoutPage() {
                                                 <p className="text-xs text-stone-400 mt-0.5">Qty: {item.quantity}</p>
                                             </div>
                                             <p className="text-sm font-medium text-stone-900 flex-shrink-0">
-                                                {symbol}{(item.price * item.quantity).toFixed(2)}
+                                                {formatPrice(item.price * item.quantity)}
                                             </p>
                                         </div>
                                     ))}
@@ -253,7 +253,7 @@ export default function CheckoutPage() {
                                     </div>
                                     <div className="flex justify-between items-baseline">
                                         <span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">Total</span>
-                                        <span className="text-2xl font-serif text-stone-900">{symbol}{totalPrice.toFixed(2)}</span>
+                                        <span className="text-2xl font-serif text-stone-900">{formatPrice(totalPrice)}</span>
                                     </div>
                                 </div>
                             </div>

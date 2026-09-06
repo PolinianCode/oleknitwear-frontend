@@ -16,7 +16,7 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   const { addToCart } = useCart();
-  const { getPrice } = useCurrency();
+  const { getPrice, formatPrice } = useCurrency();
 
   const images = product.product_images
     ?.sort((a, b) => a.sort_order - b.sort_order)
@@ -24,18 +24,12 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
 
   const categoryName = categories?.find(c => String(c.id) === String(product.category_id))?.name;
 
-  const { price, salePrice, symbol } = getPrice(product);
+  const { price, salePrice } = getPrice(product);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addToCart({
-      id: product.id,
-      name: product.name,
-      price: salePrice ?? price,
-      image: images[0] || "/images/placeholder.png",
-      quantity: 1
-    });
+    addToCart(product, 1);
   };
 
   return (
@@ -104,15 +98,15 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
             {salePrice ? (
               <>
                 <span className="font-sans text-sm font-light text-red-500">
-                  {symbol}{salePrice}
+                  {formatPrice(salePrice)}
                 </span>
                 <span className="font-sans text-xs font-light text-stone-400 line-through ml-1">
-                  {symbol}{price}
+                  {formatPrice(price)}
                 </span>
               </>
             ) : (
               <span className="font-sans text-sm font-light text-stone-500">
-                {symbol}{price}
+                {formatPrice(price)}
               </span>
             )}
           </div>

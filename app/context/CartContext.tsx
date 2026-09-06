@@ -1,10 +1,15 @@
 "use client";
 
-import React, { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import useSWR from 'swr';
 import { useAuth } from './AuthContext';
-import { useCurrency } from './CurrencyContext';
+import { useCurrency, resolveUnitPrice } from './CurrencyContext';
 import * as cartApi from '@/lib/api/cart';
+import type { ApiProduct } from '@/lib/api/types';
+
+const GUEST_CART_KEY = "ole_cart_v2";
+const LEGACY_GUEST_CART_KEY = "ole_cart";
+const PLACEHOLDER_IMAGE = "/images/placeholder.png";
 
 interface CartItem {
     id: string;
@@ -15,17 +20,29 @@ interface CartItem {
     image: string;
 }
 
-interface AddToCartPayload {
-    id: string | number;
+interface GuestProduct {
+    id: string;
     name: string;
-    price: number;
-    quantity: number;
     image: string;
+    is_sale: boolean;
+    price_usd: number;
+    price_eur: number;
+    price_pln: number;
+    price_uah: number;
+    sale_price_usd?: number | null;
+    sale_price_eur?: number | null;
+    sale_price_pln?: number | null;
+    sale_price_uah?: number | null;
+}
+
+interface GuestCartItem {
+    product: GuestProduct;
+    quantity: number;
 }
 
 interface CartContextType {
     cart: CartItem[];
-    addToCart: (item: AddToCartPayload) => Promise<void>;
+    addToCart: (product: ApiProduct, quantity?: number) => Promise<void>;
     removeFromCart: (id: string) => Promise<void>;
     updateQuantity: (id: string, delta: number) => Promise<void>;
     isCartOpen: boolean;
@@ -36,137 +53,190 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+function firstImageUrl(product: ApiProduct): string {
+    const images = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+    return images[0]?.url ?? PLACEHOLDER_IMAGE;
+}
+
+function toGuestProduct(product: ApiProduct): GuestProduct {
+    return {
+        id: String(product.id),
+        name: product.name,
+        image: firstImageUrl(product),
+        is_sale: product.is_sale,
+        price_usd: product.price_usd,
+        price_eur: product.price_eur,
+        price_pln: product.price_pln,
+        price_uah: product.price_uah,
+        sale_price_usd: product.sale_price_usd,
+        sale_price_eur: product.sale_price_eur,
+        sale_price_pln: product.sale_price_pln,
+        sale_price_uah: product.sale_price_uah,
+    };
+}
+
+function readGuestCart(): GuestCartItem[] {
+    try {
+        const raw = localStorage.getItem(GUEST_CART_KEY);
+        if (!raw) return [];
+
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+
+        return parsed.filter(
+            (item): item is GuestCartItem =>
+                !!item?.product?.id && typeof item.quantity === "number" && item.quantity > 0
+        );
+    } catch {
+        localStorage.removeItem(GUEST_CART_KEY);
+        return [];
+    }
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
     const { user, isLoading: authLoading } = useAuth();
     const { currency } = useCurrency();
-    const [localCart, setLocalCart] = useState<CartItem[]>([]);
+    const [guestCart, setGuestCart] = useState<GuestCartItem[]>([]);
+    const [isGuestCartHydrated, setIsGuestCartHydrated] = useState(false);
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
 
-    const { data: serverCartData, isLoading: cartLoading, mutate: mutateCart } = useSWR(
+    const { data: serverCart, isLoading: cartLoading, mutate: mutateCart } = useSWR(
         user && !isSyncing ? cartApi.SWR_KEY_CART : null,
         cartApi.getCart
     );
 
     useEffect(() => {
-        if (!user && !authLoading) {
-            const savedCart = localStorage.getItem("ole_cart");
-            if (savedCart) {
-                try {
-                    setLocalCart(JSON.parse(savedCart));
-                } catch {
-                    localStorage.removeItem("ole_cart");
-                }
-            }
-        }
+        if (user || authLoading) return;
+
+        localStorage.removeItem(LEGACY_GUEST_CART_KEY);
+        setGuestCart(readGuestCart());
+        setIsGuestCartHydrated(true);
     }, [user, authLoading]);
 
     useEffect(() => {
-        if (!user && !authLoading) {
-            localStorage.setItem("ole_cart", JSON.stringify(localCart));
-        }
-    }, [localCart, user, authLoading]);
+        if (user || authLoading || !isGuestCartHydrated) return;
+
+        localStorage.setItem(GUEST_CART_KEY, JSON.stringify(guestCart));
+    }, [guestCart, user, authLoading, isGuestCartHydrated]);
 
     useEffect(() => {
-        const syncLocalCartToUser = async () => {
-            if (user && !authLoading) {
-                const savedCart = localStorage.getItem("ole_cart");
-                if (savedCart) {
-                    try {
-                        setIsSyncing(true);
-                        const itemsToSync: CartItem[] = JSON.parse(savedCart);
-                        if (itemsToSync.length > 0) {
-                            const syncPayload = itemsToSync.map(item => ({
-                                product_id: item.product_id,
-                                quantity: item.quantity
-                            }));
-                            await cartApi.syncCart(syncPayload);
-                        }
-                        localStorage.removeItem("ole_cart");
-                        setLocalCart([]);
-                        await mutateCart();
-                    } catch (e) {
-                        console.error("Cart sync failed", e);
-                    } finally {
-                        setIsSyncing(false);
-                    }
-                }
+        if (!user || authLoading) return;
+
+        const stored = readGuestCart();
+        if (stored.length === 0) return;
+
+        let cancelled = false;
+
+        const syncGuestCart = async () => {
+            setIsSyncing(true);
+
+            try {
+                const synced = await cartApi.syncCart(
+                    stored.map(item => ({ product_id: item.product.id, quantity: item.quantity }))
+                );
+
+                localStorage.removeItem(GUEST_CART_KEY);
+                setGuestCart([]);
+
+                if (!cancelled) await mutateCart(synced, { revalidate: false });
+            } catch (e) {
+                console.error("Cart sync failed", e);
+            } finally {
+                setIsSyncing(false);
             }
         };
-        syncLocalCartToUser();
+
+        syncGuestCart();
+
+        return () => {
+            cancelled = true;
+        };
     }, [user, authLoading, mutateCart]);
 
     const displayCart = useMemo<CartItem[]>(() => {
         if (user) {
-            if (!serverCartData) return [];
-            const key = currency.toLowerCase() as "usd" | "eur" | "pln" | "uah";
-            return serverCartData.items.map(item => {
-                const product = item.product;
-                const isOnSale = product.is_sale && product[`sale_price_${key}`];
-                return {
-                    id: item.id,
-                    product_id: item.product_id,
-                    name: product.name,
-                    price: isOnSale ? (product[`sale_price_${key}`] ?? 0) : (product[`price_${key}`] ?? 0),
-                    quantity: item.quantity,
-                    image: product.product_images?.[0]?.url || "/images/placeholder.png"
-                };
-            });
-        }
-        return localCart;
-    }, [user, serverCartData, localCart, currency]);
+            if (!serverCart) return [];
 
-    const addToCart = async (newItem: AddToCartPayload) => {
-        const productIdStr = String(newItem.id);
+            return serverCart.items.map(item => ({
+                id: item.id,
+                product_id: item.product_id,
+                name: item.product.name,
+                price: resolveUnitPrice(item.product, currency),
+                quantity: item.quantity,
+                image: item.product.product_images?.[0]?.url || PLACEHOLDER_IMAGE,
+            }));
+        }
+
+        return guestCart.map(({ product, quantity }) => ({
+            id: product.id,
+            product_id: product.id,
+            name: product.name,
+            price: resolveUnitPrice(product, currency),
+            quantity,
+            image: product.image,
+        }));
+    }, [user, serverCart, guestCart, currency]);
+
+    const addToCart = async (product: ApiProduct, quantity = 1) => {
+        const productId = String(product.id);
 
         if (user) {
-            await cartApi.addToCart(productIdStr, newItem.quantity);
-            await mutateCart();
+            const updated = await cartApi.addToCart(productId, quantity);
+            await mutateCart(updated, { revalidate: false });
         } else {
-            setLocalCart(prev => {
-                const existing = prev.find(i => i.product_id === productIdStr);
+            setGuestCart(prev => {
+                const existing = prev.find(item => item.product.id === productId);
+
                 if (existing) {
-                    return prev.map(i => i === existing ? { ...i, quantity: i.quantity + newItem.quantity } : i);
+                    return prev.map(item =>
+                        item.product.id === productId
+                            ? { ...item, quantity: item.quantity + quantity }
+                            : item
+                    );
                 }
-                return [...prev, {
-                    id: productIdStr,
-                    product_id: productIdStr,
-                    name: newItem.name,
-                    price: newItem.price,
-                    quantity: newItem.quantity,
-                    image: newItem.image
-                }];
+
+                return [...prev, { product: toGuestProduct(product), quantity }];
             });
         }
+
         setIsCartOpen(true);
     };
 
     const removeFromCart = async (id: string) => {
         if (user) {
-            await cartApi.removeCartItem(id);
-            await mutateCart();
+            const updated = await cartApi.removeCartItem(id);
+            await mutateCart(updated, { revalidate: false });
         } else {
-            setLocalCart(prev => prev.filter(i => i.id !== id));
+            setGuestCart(prev => prev.filter(item => item.product.id !== id));
         }
     };
 
     const updateQuantity = async (id: string, delta: number) => {
-        const item = displayCart.find(i => i.id === id);
+        const item = displayCart.find(entry => entry.id === id);
         if (!item) return;
 
         const newQuantity = Math.max(1, item.quantity + delta);
 
         if (user) {
-            await cartApi.updateCartItem(id, newQuantity);
-            await mutateCart();
+            const updated = await cartApi.updateCartItem(id, newQuantity);
+            await mutateCart(updated, { revalidate: false });
         } else {
-            setLocalCart(prev => prev.map(i =>
-                (i.id === id) ? { ...i, quantity: newQuantity } : i
-            ));
+            setGuestCart(prev =>
+                prev.map(entry =>
+                    entry.product.id === id ? { ...entry, quantity: newQuantity } : entry
+                )
+            );
         }
     };
 
-    const totalPrice = useMemo(() => displayCart.reduce((sum, item) => sum + item.price * item.quantity, 0), [displayCart]);
+    const totalPrice = useMemo(
+        () =>
+            Math.round(
+                displayCart.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100
+            ) / 100,
+        [displayCart]
+    );
 
     return (
         <CartContext.Provider value={{ cart: displayCart, addToCart, removeFromCart, updateQuantity, isCartOpen, setIsCartOpen, totalPrice, isLoading: authLoading || cartLoading }}>
