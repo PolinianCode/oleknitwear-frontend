@@ -9,7 +9,10 @@ async function invalidateCategories() {
 }
 
 export async function getCategories(signal?: AbortSignal): Promise<ApiCategory[]> {
-    const res = await fetchApi<ApiResponse<ApiCategory[]>>("/api/categories", { signal });
+    const res = await fetchApi<ApiResponse<ApiCategory[]>>("/api/categories", {
+        signal,
+        next: { revalidate: 3600, tags: [SWR_KEY_CATEGORIES] },
+    });
     return res.data;
 }
 

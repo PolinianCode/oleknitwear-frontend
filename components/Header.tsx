@@ -3,14 +3,14 @@
 import { useState, useEffect } from "react";
 import { useCart } from "@/app/context/CartContext";
 import { useAuth } from "@/app/context/AuthContext";
-import { useCategories } from "@/lib/api/hooks";
 import { useCurrency, type CurrencyCode } from "@/app/context/CurrencyContext";
+import type { ApiCategory } from "@/lib/api/types";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { ShoppingBag, ChevronDown, Menu, X, User, LogOut, Shield } from "lucide-react";
 
-export default function Header() {
+export default function Header({ categories }: { categories: ApiCategory[] }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const { setIsCartOpen, cart } = useCart();
   const { user, isLoading: authLoading, logout } = useAuth();
@@ -19,7 +19,6 @@ export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShopDropdownOpen, setIsShopDropdownOpen] = useState(false);
   const [isMobileShopOpen, setIsMobileShopOpen] = useState(false);
-  const { categories } = useCategories();
 
   const pathname = usePathname();
   const isHome = pathname === "/";

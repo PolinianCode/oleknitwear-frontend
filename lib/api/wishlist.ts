@@ -1,4 +1,3 @@
-import { mutate } from "swr";
 import { fetchApi } from "./client";
 import { ApiProduct } from "./types";
 
@@ -22,18 +21,17 @@ export async function getWishlist(): Promise<WishlistResponse> {
     return res.data;
 }
 
-export async function toggleWishlist(product_id: string): Promise<{ action: "added" | "removed"; wishlist: WishlistResponse }> {
-    const res = await fetchApi<{ success: boolean; data: { action: "added" | "removed"; wishlist: WishlistResponse } }>("/api/wishlist/toggle", {
+export async function toggleWishlist(product_id: string): Promise<WishlistResponse> {
+    const res = await fetchApi<{ success: boolean; action: "added"|"removed"; wishlist: WishlistResponse }>("/api/wishlist/toggle", {
         method: "POST",
         body: JSON.stringify({ product_id }),
     });
-    await mutate(SWR_KEY_WISHLIST);
-    return res.data;
+    return res.wishlist;
 }
 
-export async function clearWishlist(): Promise<void> {
-    await fetchApi("/api/wishlist", {
+export async function clearWishlist(): Promise<WishlistResponse> {
+    const res = await fetchApi<{ success: boolean; data: WishlistResponse }>("/api/wishlist", {
         method: "DELETE",
     });
-    await mutate(SWR_KEY_WISHLIST);
+    return res.data;
 }

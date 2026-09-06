@@ -40,8 +40,8 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         }
 
         try {
-            await wishlistApi.toggleWishlist(productId);
-            await mutateWishlist();
+            const wishlist = await wishlistApi.toggleWishlist(productId);
+            await mutateWishlist(wishlist, { revalidate: false });
         } catch (e) {
             console.error("Failed to toggle wishlist", e);
         }

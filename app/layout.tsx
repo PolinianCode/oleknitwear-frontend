@@ -12,6 +12,8 @@ import { WishlistProvider } from "./context/WishlistContext";
 import { CurrencyProvider } from "./context/CurrencyContext";
 import { SWRProvider } from "./context/SWRProvider";
 import SideCart from "@/components/Cart/SideCart";
+import { getCategories } from "@/lib/api/categories";
+import type { ApiCategory } from "@/lib/api/types";
 
 const inter = Inter({
   subsets: ["cyrillic", "latin"],
@@ -86,7 +88,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  let categories: ApiCategory[] = [];
+
+  try {
+    categories = await getCategories();
+  } catch {
+  }
+
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
       <body className="font-sans antialiased bg-stone-50 text-stone-900">
@@ -96,7 +105,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <WishlistProvider>
                 <CartProvider>
                   <FreeDelivery />
-                  <Header />
+                  <Header categories={categories} />
                   <SideCart />
                   <main>
                     <PageTransition>
