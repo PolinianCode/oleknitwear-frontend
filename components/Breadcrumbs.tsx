@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/i18n/navigation";
 import { ChevronRight } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/i18n/navigation";
+import { useI18n } from "@/lib/i18n/client";
+import { absoluteSiteUrl } from "@/lib/i18n/config";
 
 interface BreadcrumbItem {
     label: string;
@@ -16,13 +18,15 @@ interface BreadcrumbsProps {
 
 export default function Breadcrumbs({ items, className = "" }: BreadcrumbsProps) {
     const pathname = usePathname();
+    const { locale, t } = useI18n();
+    const labels = t.common.breadcrumbs;
 
     if (pathname === "/") return null;
 
-    const breadcrumbs = items || generateBreadcrumbs(pathname);
+    const breadcrumbs = items || generateBreadcrumbs(pathname, labels.segments);
 
     const fullBreadcrumbs = [
-        { label: "Home", href: "/" },
+        { label: t.common.nav.home, href: "/" },
         ...breadcrumbs
     ];
 
@@ -33,13 +37,13 @@ export default function Breadcrumbs({ items, className = "" }: BreadcrumbsProps)
             "@type": "ListItem",
             "position": index + 1,
             "name": item.label,
-            "item": `${process.env.NEXT_PUBLIC_BASE_URL || 'https://ole-knitwear.com'}${item.href || ''}`
+            "item": absoluteSiteUrl(locale, item.href || pathname)
         }))
     };
 
     return (
         <nav
-            aria-label="Breadcrumb"
+            aria-label={labels.label}
             className={`flex flex-col gap-4 ${className}`}
         >
             <script
@@ -52,7 +56,7 @@ export default function Breadcrumbs({ items, className = "" }: BreadcrumbsProps)
                         href="/"
                         className="hover:text-brand transition-colors duration-300"
                     >
-                        Home
+                        {t.common.nav.home}
                     </Link>
                 </li>
 
@@ -82,12 +86,12 @@ export default function Breadcrumbs({ items, className = "" }: BreadcrumbsProps)
     );
 }
 
-function generateBreadcrumbs(pathname: string): BreadcrumbItem[] {
+function generateBreadcrumbs(pathname: string, segments: Record<string, string>): BreadcrumbItem[] {
     const paths = pathname.split("/").filter(Boolean);
 
     return paths.map((path, index) => {
         const href = `/${paths.slice(0, index + 1).join("/")}`;
-        const label = path
+        const label = segments[path] ?? path
             .replace(/-/g, " ")
             .replace(/\b\w/g, (l) => l.toUpperCase());
 

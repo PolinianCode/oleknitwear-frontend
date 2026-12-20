@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { SortHeader, SortDir } from "./SortHeader";
 import { Pagination } from "@/components/Pagination";
-import { formatDate } from "./utils";
+import { SHORT_DATE } from "./utils";
+import { useI18n } from "@/lib/i18n/client";
 import { ApiUser } from "./types";
 
 interface CustomersTableProps {
@@ -15,6 +16,8 @@ interface CustomersTableProps {
 }
 
 export function CustomersTable({ search, users, loading, page, totalPages, onPageChange }: CustomersTableProps) {
+    const { t, formatDate } = useI18n();
+    const ct = t.admin.customers;
     const [sortKey, setSortKey] = useState<"full_name" | "created_at">("created_at");
     const [sortDir, setSortDir] = useState<SortDir>("desc");
 
@@ -23,7 +26,6 @@ export function CustomersTable({ search, users, loading, page, totalPages, onPag
         else { setSortKey(key); setSortDir("asc"); }
     };
 
-    // Sort client-side on the current server page (10 items)
     const sorted = [...users].sort((a, b) => {
         const mul = sortDir === "asc" ? 1 : -1;
         if (sortKey === "full_name") return mul * a.full_name.localeCompare(b.full_name);
@@ -35,7 +37,7 @@ export function CustomersTable({ search, users, loading, page, totalPages, onPag
             <div className="bg-white border border-stone-100 rounded flex items-center justify-center py-32">
                 <div className="flex flex-col items-center gap-3">
                     <Loader2 size={22} className="animate-spin text-stone-300" />
-                    <p className="text-[10px] uppercase tracking-widest text-stone-300 font-bold">Loading customers</p>
+                    <p className="text-[10px] uppercase tracking-widest text-stone-300 font-bold">{ct.loading}</p>
                 </div>
             </div>
         );
@@ -47,9 +49,9 @@ export function CustomersTable({ search, users, loading, page, totalPages, onPag
             <table className="w-full min-w-[640px]">
                 <thead>
                     <tr className="border-b border-stone-100 bg-stone-50/50">
-                        <SortHeader label="Customer" active={sortKey === "full_name"} dir={sortKey === "full_name" ? sortDir : undefined} onClick={() => toggleSort("full_name")} />
-                        <th className="text-left px-5 py-3 hidden sm:table-cell"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">Role</span></th>
-                        <SortHeader label="Joined" active={sortKey === "created_at"} dir={sortKey === "created_at" ? sortDir : undefined} onClick={() => toggleSort("created_at")} className="hidden md:table-cell" />
+                        <SortHeader label={ct.columns.customer} active={sortKey === "full_name"} dir={sortKey === "full_name" ? sortDir : undefined} onClick={() => toggleSort("full_name")} />
+                        <th className="text-left px-5 py-3 hidden sm:table-cell"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">{ct.columns.role}</span></th>
+                        <SortHeader label={ct.columns.joined} active={sortKey === "created_at"} dir={sortKey === "created_at" ? sortDir : undefined} onClick={() => toggleSort("created_at")} className="hidden md:table-cell" />
                     </tr>
                 </thead>
                 <tbody>
@@ -68,17 +70,17 @@ export function CustomersTable({ search, users, loading, page, totalPages, onPag
                             </td>
                             <td className="px-5 py-3.5 hidden sm:table-cell">
                                 {c.role === "admin" ? (
-                                    <span className="text-[9px] uppercase tracking-widest font-bold px-2 py-0.5 bg-stone-900 text-white rounded">Admin</span>
+                                    <span className="text-[9px] uppercase tracking-widest font-bold px-2 py-0.5 bg-stone-900 text-white rounded">{ct.roles.admin}</span>
                                 ) : (
-                                    <span className="text-[10px] uppercase tracking-widest font-bold text-stone-300">Customer</span>
+                                    <span className="text-[10px] uppercase tracking-widest font-bold text-stone-300">{ct.roles.customer}</span>
                                 )}
                             </td>
-                            <td className="px-5 py-3.5 text-sm text-stone-400 hidden md:table-cell">{formatDate(c.created_at)}</td>
+                            <td className="px-5 py-3.5 text-sm text-stone-400 hidden md:table-cell">{formatDate(c.created_at, SHORT_DATE)}</td>
                         </tr>
                     ))}
                     {sorted.length === 0 && (
                         <tr><td colSpan={3} className="text-center py-20 font-serif italic text-stone-300 text-lg">
-                            {search ? "No customers match your search." : "No customers found."}
+                            {search ? ct.noMatch : ct.empty}
                         </td></tr>
                     )}
                 </tbody>

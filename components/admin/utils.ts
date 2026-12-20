@@ -1,10 +1,8 @@
 import type { MetadataEntry } from "@/lib/api/types";
 
-export function formatDate(dateStr: string) {
-    return new Date(dateStr).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
+export const SHORT_DATE: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
 
-export function metadataToEntries(meta?: Record<string, unknown>): MetadataEntry[] {
+export function metadataToEntries(meta?: Record<string, unknown> | null): MetadataEntry[] {
     if (!meta) return [];
     return Object.entries(meta).map(([key, value]) => ({
         key,

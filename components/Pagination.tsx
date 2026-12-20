@@ -1,4 +1,7 @@
+"use client";
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
 
 interface PaginationProps {
     currentPage: number;
@@ -7,6 +10,7 @@ interface PaginationProps {
 }
 
 export function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) {
+    const { t, fill } = useI18n();
     if (totalPages <= 1) return null;
 
     const pages: (number | "...")[] = [];
@@ -27,6 +31,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
             <button
                 onClick={() => onPageChange(currentPage - 1)}
                 disabled={currentPage === 1}
+                aria-label={t.common.pagination.previous}
                 className="p-2 text-stone-400 hover:text-stone-900 disabled:opacity-30 disabled:cursor-default hover:cursor-pointer transition-colors"
             >
                 <ChevronLeft size={16} />
@@ -38,6 +43,8 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
                     <button
                         key={page}
                         onClick={() => onPageChange(page)}
+                        aria-label={fill(t.common.pagination.page, { page })}
+                        aria-current={currentPage === page ? "page" : undefined}
                         className={`w-8 h-8 flex items-center justify-center text-xs font-bold rounded transition-colors hover:cursor-pointer ${
                             currentPage === page
                                 ? "bg-stone-900 text-white"
@@ -51,6 +58,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
             <button
                 onClick={() => onPageChange(currentPage + 1)}
                 disabled={currentPage === totalPages}
+                aria-label={t.common.pagination.next}
                 className="p-2 text-stone-400 hover:text-stone-900 disabled:opacity-30 disabled:cursor-default hover:cursor-pointer transition-colors"
             >
                 <ChevronRight size={16} />

@@ -6,6 +6,9 @@ import { createProduct, updateProduct } from "@/lib/api/products";
 import { uploadImage, deleteUploadedImage } from "@/lib/api/upload";
 import type { ApiProduct, ApiCategory, MetadataEntry } from "@/lib/api/types";
 import { metadataToEntries, entriesToMetadata } from "./utils";
+import { useI18n } from "@/lib/i18n/client";
+import { LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
+import { LanguageTabs, blankToNull, type Translated } from "./LanguageTabs";
 
 type ImageItem = {
     url: string;
@@ -24,41 +27,38 @@ const ImageGrid = ({
     onMoveDown: (index: number) => void;
     onDelete: (index: number) => void;
 }) => {
+    const { t, fill } = useI18n();
+    const m = t.admin.productModal;
     if (images.length === 0) return null;
 
     return (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {images.map((image, i) => (
                 <div key={image.tempId} className="space-y-2">
-                    {/* Image */}
                     <div
                         className="relative aspect-[3/4] bg-stone-100 rounded-lg overflow-hidden border-2 transition-all"
                         style={{ borderColor: i === 0 ? 'rgb(120, 113, 108)' : 'rgb(229, 231, 235)' }}
                     >
-                        <Image src={image.url} alt={`Image ${i + 1}`} fill className="object-cover" sizes="(max-width: 640px) 50vw, 33vw" />
+                        <Image src={image.url} alt={fill(m.imageAlt, { index: i + 1 })} fill className="object-cover" sizes="(max-width: 640px) 50vw, 33vw" />
 
-                        {/* Cover badge for first image */}
                         {i === 0 && (
                             <div className="absolute top-2 left-2 bg-stone-900 text-white text-[8px] font-bold uppercase tracking-wider px-2 py-1 rounded">
-                                Cover
+                                {m.cover}
                             </div>
                         )}
 
-                        {/* Position indicator */}
                         <div className="absolute top-2 right-2 bg-white/90 text-stone-900 text-xs font-bold px-2 py-1 rounded">
                             {i + 1}
                         </div>
                     </div>
 
-                    {/* Control buttons below image */}
                     <div className="flex gap-1.5">
-                        {/* Reorder buttons */}
                         <button
                             type="button"
                             onClick={() => onMoveUp(i)}
                             disabled={i === 0}
                             className="flex-1 p-3 bg-stone-100 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed hover:bg-stone-200 transition-colors active:bg-stone-300"
-                            aria-label="Move up"
+                            aria-label={m.moveUp}
                         >
                             <ChevronUp size={18} className="text-stone-700 mx-auto" />
                         </button>
@@ -67,7 +67,7 @@ const ImageGrid = ({
                             onClick={() => onMoveDown(i)}
                             disabled={i === images.length - 1}
                             className="flex-1 p-3 bg-stone-100 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed hover:bg-stone-200 transition-colors active:bg-stone-300"
-                            aria-label="Move down"
+                            aria-label={m.moveDown}
                         >
                             <ChevronDown size={18} className="text-stone-700 mx-auto" />
                         </button>
@@ -75,7 +75,7 @@ const ImageGrid = ({
                             type="button"
                             onClick={() => onDelete(i)}
                             className="flex-1 p-3 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors active:bg-red-200"
-                            aria-label="Delete image"
+                            aria-label={m.deleteImage}
                         >
                             <X size={18} className="mx-auto" />
                         </button>
@@ -94,9 +94,20 @@ interface ProductModalProps {
 }
 
 export function ProductModal({ product, categories, onClose, onSaved }: ProductModalProps) {
+    const { t } = useI18n();
+    const m = t.admin.productModal;
     const isEdit = !!product;
-    const [name, setName] = useState(product?.name || "");
-    const [description, setDescription] = useState(product?.description || "");
+    const [lang, setLang] = useState<Locale>("en");
+    const [names, setNames] = useState<Translated<string>>({
+        en: product?.name || "",
+        pl: product?.name_pl || "",
+        uk: product?.name_uk || "",
+    });
+    const [descriptions, setDescriptions] = useState<Translated<string>>({
+        en: product?.description || "",
+        pl: product?.description_pl || "",
+        uk: product?.description_uk || "",
+    });
     const [priceUah, setPriceUah] = useState(product?.price_uah?.toString() || "");
     const [pricePln, setPricePln] = useState(product?.price_pln?.toString() || "");
     const [priceEur, setPriceEur] = useState(product?.price_eur?.toString() || "");
@@ -111,9 +122,11 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
     const [featured, setFeatured] = useState(product?.featured ?? false);
     const [isInStock, setIsInStock] = useState(product?.is_in_stock ?? true);
     const [isPreOrder, setIsPreOrder] = useState(product?.is_pre_order ?? false);
-    const [metaEntries, setMetaEntries] = useState<MetadataEntry[]>(
-        metadataToEntries(product?.metadata)
-    );
+    const [metaEntries, setMetaEntries] = useState<Translated<MetadataEntry[]>>({
+        en: metadataToEntries(product?.metadata),
+        pl: metadataToEntries(product?.metadata_pl),
+        uk: metadataToEntries(product?.metadata_uk),
+    });
     const [images, setImages] = useState<ImageItem[]>(
         product?.product_images?.map((img) => ({
             url: img.url,
@@ -135,7 +148,7 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
             const urls = await Promise.all(Array.from(files).map((file) => uploadImage(file)));
             setImages((prev) => [...prev, ...urls.map((url) => ({ url, tempId: crypto.randomUUID() }))]);
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : "Failed to upload image");
+            setError(err instanceof ApiError ? err.message : t.admin.errors.upload);
         } finally {
             setUploading(false);
             if (fileRef.current) fileRef.current.value = "";
@@ -170,35 +183,59 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
         setImages((prev) => prev.filter((_, i) => i !== index));
     };
 
-    const addMetaEntry = () => setMetaEntries((prev) => [...prev, { key: "", value: "" }]);
+    const currentEntries = metaEntries[lang];
+
+    const setCurrentEntries = (update: (entries: MetadataEntry[]) => MetadataEntry[]) => {
+        setMetaEntries((prev) => ({ ...prev, [lang]: update(prev[lang]) }));
+    };
+
+    const addMetaEntry = () => setCurrentEntries((entries) => [...entries, { key: "", value: "" }]);
 
     const updateMetaEntry = (index: number, field: "key" | "value", val: string) => {
-        setMetaEntries((prev) => prev.map((e, i) => i === index ? { ...e, [field]: val } : e));
+        setCurrentEntries((entries) => entries.map((e, i) => i === index ? { ...e, [field]: val } : e));
     };
 
     const removeMetaEntry = (index: number) => {
-        setMetaEntries((prev) => prev.filter((_, i) => i !== index));
+        setCurrentEntries((entries) => entries.filter((_, i) => i !== index));
+    };
+
+    const copyMetaFromEnglish = () => {
+        setCurrentEntries(() => metaEntries.en.map((entry) => ({ ...entry })));
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError("");
-        setSubmitting(true);
 
-        const metadata = entriesToMetadata(metaEntries);
-
-        // Validate images
-        if (images.length === 0) {
-            setError("At least one image is required");
-            setSubmitting(false);
+        if (names.en.trim().length < 2) {
+            setLang("en");
+            setError(t.admin.errors.nameRequired);
             return;
         }
+
+        if (images.length === 0) {
+            setError(t.admin.errors.imagesRequired);
+            return;
+        }
+
+        setSubmitting(true);
+
+        const metadata = entriesToMetadata(metaEntries.en);
+        const translations = {
+            name_pl: blankToNull(names.pl),
+            name_uk: blankToNull(names.uk),
+            description_pl: blankToNull(descriptions.pl),
+            description_uk: blankToNull(descriptions.uk),
+            metadata_pl: entriesToMetadata(metaEntries.pl) ?? null,
+            metadata_uk: entriesToMetadata(metaEntries.uk) ?? null,
+        };
 
         try {
             if (isEdit) {
                 await updateProduct(product.id, {
-                    name,
-                    description: description || undefined,
+                    name: names.en.trim(),
+                    description: descriptions.en || undefined,
+                    ...translations,
                     price_uah: parseFloat(priceUah) || 0,
                     price_pln: parseFloat(pricePln) || 0,
                     price_eur: parseFloat(priceEur) || 0,
@@ -222,8 +259,9 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                 });
             } else {
                 await createProduct({
-                    name,
-                    description: description || undefined,
+                    name: names.en.trim(),
+                    description: descriptions.en || undefined,
+                    ...translations,
                     price_uah: parseFloat(priceUah) || 0,
                     price_pln: parseFloat(pricePln) || 0,
                     price_eur: parseFloat(priceEur) || 0,
@@ -247,7 +285,7 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
             }
             onSaved();
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : "Something went wrong");
+            setError(err instanceof ApiError ? err.message : t.admin.errors.generic);
         } finally {
             setSubmitting(false);
         }
@@ -260,9 +298,9 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
 
                 <div className="sticky top-0 bg-white z-10 flex items-center justify-between px-6 sm:px-8 py-5 border-b border-stone-100">
                     <h2 className="text-lg font-serif text-stone-900">
-                        {isEdit ? "Edit" : "New"} <span className="italic text-brand">Product</span>
+                        {isEdit ? m.titleEdit : m.titleNew} <span className="italic text-brand">{m.titleEntity}</span>
                     </h2>
-                    <button onClick={onClose} className="p-1.5 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors hover:cursor-pointer">
+                    <button onClick={onClose} aria-label={t.admin.actions.close} className="p-1.5 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors hover:cursor-pointer">
                         <X size={18} />
                     </button>
                 </div>
@@ -271,34 +309,44 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                     <form onSubmit={handleSubmit} className="p-6 sm:p-8">
 
                         <fieldset className="space-y-5 mb-8">
-                            <legend className="text-[10px] uppercase tracking-[0.2em] font-bold text-stone-900 mb-4 block">Basic Information</legend>
+                            <legend className="text-[10px] uppercase tracking-[0.2em] font-bold text-stone-900 mb-4 block">{m.basicInfo}</legend>
+
+                            <LanguageTabs active={lang} onChange={setLang} missing={(code) => code !== "en" && !names[code].trim()} />
+
+                            {lang !== "en" && (
+                                <p className="text-xs text-stone-400 -mt-2">{t.admin.languages.optionalHint}</p>
+                            )}
 
                             <div className="space-y-1">
-                                <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">Name</label>
+                                <label htmlFor={`product-name-${lang}`} className="text-[10px] uppercase tracking-widest font-bold text-stone-400">{m.name}</label>
                                 <input
-                                    required
-                                    minLength={2}
+                                    id={`product-name-${lang}`}
+                                    lang={lang}
+                                    required={lang === "en"}
+                                    minLength={lang === "en" ? 2 : undefined}
                                     type="text"
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
+                                    value={names[lang]}
+                                    onChange={(e) => setNames((prev) => ({ ...prev, [lang]: e.target.value }))}
                                     className="w-full border-b border-stone-200 py-3 focus:border-brand outline-none transition-colors font-light text-stone-900 bg-transparent"
-                                    placeholder="Wool Sweater"
+                                    placeholder={lang === "en" ? m.namePlaceholder : names.en || m.namePlaceholder}
                                 />
                             </div>
 
                             <div className="space-y-1">
-                                <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">Description</label>
+                                <label htmlFor={`product-description-${lang}`} className="text-[10px] uppercase tracking-widest font-bold text-stone-400">{m.description}</label>
                                 <textarea
+                                    id={`product-description-${lang}`}
+                                    lang={lang}
                                     rows={2}
-                                    value={description}
-                                    onChange={(e) => setDescription(e.target.value)}
+                                    value={descriptions[lang]}
+                                    onChange={(e) => setDescriptions((prev) => ({ ...prev, [lang]: e.target.value }))}
                                     className="w-full border-b border-stone-200 py-3 focus:border-brand outline-none transition-colors font-light text-stone-900 resize-none bg-transparent"
-                                    placeholder="Handmade wool sweater..."
+                                    placeholder={lang === "en" ? m.descriptionPlaceholder : descriptions.en || m.descriptionPlaceholder}
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400 block mb-1">Base Prices</label>
+                                <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400 block mb-1">{m.basePrices}</label>
                                 <div className="grid grid-cols-4 gap-4">
                                     <div className="space-y-1">
                                         <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">UAH</label>
@@ -356,7 +404,7 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                             </div>
 
                             <div className="space-y-1">
-                                <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">Category</label>
+                                <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">{m.category}</label>
                                 <select
                                     required
                                     value={categoryId}
@@ -383,7 +431,7 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                                         />
                                     </button>
                                     <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">
-                                        Featured Product
+                                        {m.featuredToggle}
                                     </label>
                                 </div>
 
@@ -400,7 +448,7 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                                         />
                                     </button>
                                     <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">
-                                        New Arrival
+                                        {m.newToggle}
                                     </label>
                                 </div>
 
@@ -417,7 +465,7 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                                         />
                                     </button>
                                     <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">
-                                        On Sale
+                                        {m.saleToggle}
                                     </label>
                                 </div>
 
@@ -438,7 +486,7 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                                         />
                                     </button>
                                     <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">
-                                        In Stock
+                                        {m.inStockToggle}
                                     </label>
                                 </div>
 
@@ -459,14 +507,14 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                                         />
                                     </button>
                                     <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">
-                                        Pre-Order
+                                        {m.preOrderToggle}
                                     </label>
                                 </div>
                             </div>
 
                             {isSale && (
                                 <div className="space-y-2 mt-4 pt-4 border-t border-stone-100">
-                                    <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400 block mb-1">Sales Prices</label>
+                                    <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400 block mb-1">{m.salePrices}</label>
                                     <div className="grid grid-cols-4 gap-4">
                                         <div className="space-y-1">
                                             <label className="text-[10px] uppercase tracking-widest font-bold text-stone-400">UAH</label>
@@ -525,48 +573,66 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
 
                         <fieldset className="mb-8">
                             <div className="flex items-center justify-between mb-4">
-                                <legend className="text-[10px] uppercase tracking-[0.2em] font-bold text-stone-900">Metadata</legend>
+                                <legend className="text-[10px] uppercase tracking-[0.2em] font-bold text-stone-900">
+                                    {m.metadata} <span className="text-stone-400">· {LOCALE_LABELS[lang].short}</span>
+                                </legend>
                                 <button
                                     type="button"
                                     onClick={addMetaEntry}
                                     className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-brand hover:text-brand/70 transition-colors hover:cursor-pointer"
                                 >
-                                    <Plus size={12} /> Add Field
+                                    <Plus size={12} /> {m.addField}
                                 </button>
                             </div>
 
-                            {metaEntries.length === 0 ? (
+                            {currentEntries.length === 0 ? (
                                 <div className="py-6 text-center border border-dashed border-stone-200 rounded">
-                                    <p className="text-xs text-stone-400 mb-2">No metadata fields yet</p>
-                                    <button
-                                        type="button"
-                                        onClick={addMetaEntry}
-                                        className="text-[10px] font-bold uppercase tracking-widest text-brand hover:underline hover:cursor-pointer"
-                                    >
-                                        Add your first field
-                                    </button>
+                                    <p className="text-xs text-stone-400 mb-2">{m.noFields}</p>
+                                    <div className="flex flex-col items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={addMetaEntry}
+                                            className="text-[10px] font-bold uppercase tracking-widest text-brand hover:underline hover:cursor-pointer"
+                                        >
+                                            {m.addFirstField}
+                                        </button>
+                                        {lang !== "en" && metaEntries.en.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={copyMetaFromEnglish}
+                                                className="text-[10px] font-bold uppercase tracking-widest text-stone-500 hover:text-stone-900 hover:underline hover:cursor-pointer"
+                                            >
+                                                {t.admin.languages.copyFromEnglish}
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             ) : (
                                 <div className="space-y-3">
-                                    {metaEntries.map((entry, i) => (
+                                    {currentEntries.map((entry, i) => (
                                         <div key={i} className="flex items-center gap-2">
                                             <input
                                                 type="text"
                                                 value={entry.key}
                                                 onChange={(e) => updateMetaEntry(i, "key", e.target.value)}
-                                                placeholder="Key (e.g. material)"
+                                                lang={lang}
+                                                aria-label={m.keyPlaceholder}
+                                                placeholder={m.keyPlaceholder}
                                                 className="flex-1 border border-stone-200 rounded px-3 py-2 text-sm font-light text-stone-900 focus:border-brand outline-none transition-colors bg-transparent"
                                             />
                                             <input
                                                 type="text"
                                                 value={entry.value}
                                                 onChange={(e) => updateMetaEntry(i, "value", e.target.value)}
-                                                placeholder="Value (e.g. wool)"
+                                                lang={lang}
+                                                aria-label={m.valuePlaceholder}
+                                                placeholder={m.valuePlaceholder}
                                                 className="flex-1 border border-stone-200 rounded px-3 py-2 text-sm font-light text-stone-900 focus:border-brand outline-none transition-colors bg-transparent"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => removeMetaEntry(i)}
+                                                aria-label={m.removeField}
                                                 className="p-2 text-stone-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors hover:cursor-pointer flex-shrink-0"
                                             >
                                                 <X size={14} />
@@ -580,7 +646,7 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                         <fieldset className="mb-8">
                             <div className="flex items-center justify-between mb-4">
                                 <legend className="text-[10px] uppercase tracking-[0.2em] font-bold text-stone-900">
-                                    Images {images.length > 0 && `(${images.length})`}
+                                    {m.images} {images.length > 0 && `(${images.length})`}
                                 </legend>
                                 <input
                                     ref={fileRef}
@@ -597,9 +663,9 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                                     className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-brand hover:text-brand/70 transition-colors disabled:opacity-50"
                                 >
                                     {uploading ? (
-                                        <><Loader2 size={14} className="animate-spin" /> Uploading...</>
+                                        <><Loader2 size={14} className="animate-spin" /> {m.uploading}</>
                                     ) : (
-                                        <><Upload size={14} /> Add Photos</>
+                                        <><Upload size={14} /> {m.addPhotos}</>
                                     )}
                                 </button>
                             </div>
@@ -607,14 +673,14 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                             {images.length === 0 ? (
                                 <div className="py-12 text-center border-2 border-dashed border-stone-200 rounded-lg bg-stone-50">
                                     <Upload size={32} className="mx-auto text-stone-300 mb-3" />
-                                    <p className="text-sm text-stone-400 mb-4">No images yet</p>
+                                    <p className="text-sm text-stone-400 mb-4">{m.noImages}</p>
                                     <button
                                         type="button"
                                         disabled={uploading}
                                         onClick={() => fileRef.current?.click()}
                                         className="text-[10px] font-bold uppercase tracking-widest text-brand hover:underline"
                                     >
-                                        Upload your first image
+                                        {m.uploadFirst}
                                     </button>
                                 </div>
                             ) : (
@@ -641,14 +707,14 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
                                 onClick={onClose}
                                 className="flex-1 py-3.5 border border-stone-200 rounded text-[10px] font-bold uppercase tracking-[0.15em] text-stone-500 hover:bg-stone-50 transition-colors hover:cursor-pointer"
                             >
-                                Cancel
+                                {t.admin.actions.cancel}
                             </button>
                             <button
                                 disabled={submitting || uploading}
                                 type="submit"
                                 className="flex-[2] py-3.5 bg-stone-900 text-white rounded text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-brand transition-all disabled:bg-stone-300 hover:cursor-pointer"
                             >
-                                {submitting ? "Saving..." : isEdit ? "Update Product" : "Create Product"}
+                                {submitting ? t.admin.actions.saving : isEdit ? m.update : m.create}
                             </button>
                         </div>
                     </form>

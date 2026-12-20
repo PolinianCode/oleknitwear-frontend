@@ -3,8 +3,9 @@
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from 'embla-carousel-autoplay';
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/lib/i18n/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n/client";
 
 interface HeroSliderProps {
     slides: {
@@ -21,6 +22,7 @@ interface HeroSliderProps {
 
 export default function HeroSlider({ slides }: HeroSliderProps) {
     const [selectedIndex, setSelectedIndex] = useState(0);
+    const { t, fill } = useI18n();
 
     const [emblaRef, emblaApi] = useEmblaCarousel(
         { loop: true, duration: 40 },
@@ -80,6 +82,8 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
                     <button
                         key={index}
                         onClick={() => emblaApi?.scrollTo(index)}
+                        aria-label={fill(t.home.slides.goTo, { number: index + 1 })}
+                        aria-current={index === selectedIndex ? "true" : undefined}
                         className={`h-1 rounded-full transition-all duration-500 ${index === selectedIndex
                             ? "w-10 bg-white"
                             : "w-2 bg-white/40 hover:bg-white/60"

@@ -3,12 +3,15 @@
 import Image from "next/image";
 import { useState, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
 
 export default function ProductGallery({ images, name }: { images: string[], name: string }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [zoomPos, setZoomPos] = useState({ x: 0, y: 0 });
   const [isHovered, setIsHovered] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { t, fill } = useI18n();
+  const g = t.shop.gallery;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
@@ -26,6 +29,7 @@ export default function ProductGallery({ images, name }: { images: string[], nam
 
         <button
           onClick={prevImg}
+          aria-label={g.previous}
           className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 backdrop-blur-sm rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white"
         >
           <ChevronLeft size={20} className="text-stone-900" />
@@ -33,6 +37,7 @@ export default function ProductGallery({ images, name }: { images: string[], nam
 
         <button
           onClick={nextImg}
+          aria-label={g.next}
           className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/80 backdrop-blur-sm rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white"
         >
           <ChevronRight size={20} className="text-stone-900" />
@@ -46,7 +51,7 @@ export default function ProductGallery({ images, name }: { images: string[], nam
         >
           <Image
             src={images[activeIdx]}
-            alt={`${name} - view ${activeIdx + 1}`}
+            alt={fill(g.viewAlt, { name, index: activeIdx + 1 })}
             fill
             priority
             sizes="(max-width: 768px) 100vw, 800px"
@@ -68,6 +73,8 @@ export default function ProductGallery({ images, name }: { images: string[], nam
             <button
               key={idx}
               onClick={() => setActiveIdx(idx)}
+              aria-label={fill(g.showImage, { index: idx + 1 })}
+              aria-current={activeIdx === idx}
               className={`relative w-20 md:w-24 aspect-[3/4] flex-shrink-0 snap-start transition-all duration-300 ${activeIdx === idx
                 ? "ring-1 ring-stone-900 opacity-100"
                 : "opacity-40 hover:opacity-100"
@@ -75,7 +82,7 @@ export default function ProductGallery({ images, name }: { images: string[], nam
             >
               <Image
                 src={img}
-                alt={`${name} thumb ${idx}`}
+                alt={fill(g.thumbAlt, { name, index: idx + 1 })}
                 fill
                 sizes="96px"
                 className="object-cover"

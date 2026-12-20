@@ -4,7 +4,7 @@ import React, { createContext, useContext, useCallback, useMemo } from 'react';
 import useSWR from 'swr';
 import { useAuth } from './AuthContext';
 import * as wishlistApi from '@/lib/api/wishlist';
-import { useRouter } from 'next/navigation';
+import { useRouter } from "@/lib/i18n/navigation";
 
 interface WishlistContextType {
     wishlistItems: wishlistApi.WishlistItemResponse[];

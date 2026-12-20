@@ -1,10 +1,10 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
+import { LOCALES } from '@/lib/i18n/config';
 
 export default function robots(): MetadataRoute.Robots {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://ole-knitwear.com';
 
-    const privateRoutes = [
-        '/api/',
+    const privatePaths = [
         '/admin/',
         '/profile/',
         '/login/',
@@ -13,6 +13,11 @@ export default function robots(): MetadataRoute.Robots {
         '/forgot-password/',
         '/reset-password/',
         '/verify-email/',
+    ];
+
+    const privateRoutes = [
+        '/api/',
+        ...LOCALES.flatMap((locale) => privatePaths.map((path) => `/${locale}${path}`)),
     ];
 
     return {

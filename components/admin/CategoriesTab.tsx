@@ -5,7 +5,9 @@ import { SortHeader, SortDir } from "./SortHeader";
 import { CategoryModal } from "./CategoryModal";
 import { DeleteCategoryModal } from "./DeleteCategoryModal";
 import { Pagination } from "@/components/Pagination";
-import { formatDate } from "./utils";
+import { SHORT_DATE } from "./utils";
+import { useI18n } from "@/lib/i18n/client";
+import { MissingTranslationBadges } from "./LanguageTabs";
 
 const PER_PAGE = 10;
 
@@ -16,6 +18,9 @@ interface CategoriesTabProps {
 }
 
 export function CategoriesTab({ search, categories, loading }: CategoriesTabProps) {
+    const { t, formatDate } = useI18n();
+    const c = t.admin.categories;
+    const actions = t.admin.actions;
     const [sortKey, setSortKey] = useState<"name" | "created_at">("name");
     const [sortDir, setSortDir] = useState<SortDir>("asc");
     const [modalCategory, setModalCategory] = useState<ApiCategory | null>(null);
@@ -30,7 +35,7 @@ export function CategoriesTab({ search, categories, loading }: CategoriesTabProp
     };
 
     const filtered = categories
-        .filter((c) => c.name.toLowerCase().includes(search.toLowerCase()))
+        .filter((cat) => [cat.name, cat.name_pl, cat.name_uk].some((name) => name?.toLowerCase().includes(search.toLowerCase())))
         .sort((a, b) => {
             const mul = sortDir === "asc" ? 1 : -1;
             if (sortKey === "name") return mul * a.name.localeCompare(b.name);
@@ -55,7 +60,7 @@ export function CategoriesTab({ search, categories, loading }: CategoriesTabProp
             <div className="bg-white border border-stone-100 rounded flex items-center justify-center py-32">
                 <div className="flex flex-col items-center gap-3">
                     <Loader2 size={22} className="animate-spin text-stone-300" />
-                    <p className="text-[10px] uppercase tracking-widest text-stone-300 font-bold">Loading categories</p>
+                    <p className="text-[10px] uppercase tracking-widest text-stone-300 font-bold">{c.loading}</p>
                 </div>
             </div>
         );
@@ -69,7 +74,7 @@ export function CategoriesTab({ search, categories, loading }: CategoriesTabProp
                     className="flex items-center gap-2 px-5 py-2.5 bg-stone-900 text-white text-[10px] font-bold uppercase tracking-[0.15em] rounded hover:bg-brand transition-colors hover:cursor-pointer"
                 >
                     <Plus size={14} />
-                    Add Category
+                    {c.add}
                 </button>
             </div>
 
@@ -77,10 +82,10 @@ export function CategoriesTab({ search, categories, loading }: CategoriesTabProp
                 <table className="w-full min-w-[640px]">
                     <thead>
                         <tr className="border-b border-stone-100 bg-stone-50/50">
-                            <SortHeader label="Name" active={sortKey === "name"} dir={sortKey === "name" ? sortDir : undefined} onClick={() => toggleSort("name")} />
-                            <th className="text-left px-5 py-3 hidden sm:table-cell"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">Description</span></th>
-                            <SortHeader label="Created" active={sortKey === "created_at"} dir={sortKey === "created_at" ? sortDir : undefined} onClick={() => toggleSort("created_at")} className="hidden md:table-cell" />
-                            <th className="text-right px-5 py-3"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">Actions</span></th>
+                            <SortHeader label={c.columns.name} active={sortKey === "name"} dir={sortKey === "name" ? sortDir : undefined} onClick={() => toggleSort("name")} />
+                            <th className="text-left px-5 py-3 hidden sm:table-cell"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">{c.columns.description}</span></th>
+                            <SortHeader label={c.columns.created} active={sortKey === "created_at"} dir={sortKey === "created_at" ? sortDir : undefined} onClick={() => toggleSort("created_at")} className="hidden md:table-cell" />
+                            <th className="text-right px-5 py-3"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">{c.columns.actions}</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -92,29 +97,32 @@ export function CategoriesTab({ search, categories, loading }: CategoriesTabProp
                                             <Tag size={14} className="text-brand" />
                                         </div>
                                         <p className="text-sm font-medium text-stone-900">{cat.name}</p>
+                                        <MissingTranslationBadges item={cat} />
                                     </div>
                                 </td>
                                 <td className="px-5 py-4 hidden sm:table-cell">
                                     {cat.description ? (
                                         <p className="text-sm text-stone-500 truncate max-w-[280px]">{cat.description}</p>
                                     ) : (
-                                        <span className="text-xs text-stone-300 italic">No description</span>
+                                        <span className="text-xs text-stone-300 italic">{c.noDescription}</span>
                                     )}
                                 </td>
-                                <td className="px-5 py-4 text-sm text-stone-400 tabular-nums hidden md:table-cell">{formatDate(cat.created_at)}</td>
+                                <td className="px-5 py-4 text-sm text-stone-400 tabular-nums hidden md:table-cell">{formatDate(cat.created_at, SHORT_DATE)}</td>
                                 <td className="px-5 py-4">
                                     <div className="flex items-center justify-end gap-1 sm:opacity-40 sm:group-hover:opacity-100 transition-opacity">
                                         <button
                                             onClick={() => setModalCategory(cat)}
                                             className="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors hover:cursor-pointer"
-                                            title="Edit"
+                                            title={actions.edit}
+                                            aria-label={actions.edit}
                                         >
                                             <Pencil size={14} />
                                         </button>
                                         <button
                                             onClick={() => setDeleteTarget(cat)}
                                             className="p-2 text-stone-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors hover:cursor-pointer"
-                                            title="Delete"
+                                            title={actions.delete}
+                                            aria-label={actions.delete}
                                         >
                                             <Trash2 size={14} />
                                         </button>
@@ -123,7 +131,7 @@ export function CategoriesTab({ search, categories, loading }: CategoriesTabProp
                             </tr>
                         ))}
                         {filtered.length === 0 && (
-                            <tr><td colSpan={5} className="text-center py-20 font-serif italic text-stone-300 text-lg">No categories found.</td></tr>
+                            <tr><td colSpan={5} className="text-center py-20 font-serif italic text-stone-300 text-lg">{c.empty}</td></tr>
                         )}
                     </tbody>
                 </table>

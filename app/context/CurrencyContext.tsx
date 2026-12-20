@@ -1,8 +1,10 @@
 "use client";
 
 import React, { createContext, useContext, useCallback, useMemo, useSyncExternalStore } from "react";
+import { CURRENCY_COOKIE, INTL_LOCALES, isCurrency, type CurrencyCode } from "@/lib/i18n/config";
+import { useI18n } from "@/lib/i18n/client";
 
-export type CurrencyCode = "USD" | "EUR" | "PLN" | "UAH";
+export type { CurrencyCode };
 
 const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
     USD: "$",
@@ -71,18 +73,27 @@ function subscribeCurrency(listener: () => void) {
     };
 }
 
-function readStoredCurrency(): CurrencyCode {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved && saved in CURRENCY_SYMBOLS ? (saved as CurrencyCode) : "USD";
+function readCookie(name: string): string | null {
+    const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+    return match ? decodeURIComponent(match[1]) : null;
 }
 
-const serverCurrency = (): CurrencyCode => "USD";
+function readStoredCurrency(fallback: CurrencyCode): CurrencyCode {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (isCurrency(saved)) return saved;
+    const regional = readCookie(CURRENCY_COOKIE);
+    return isCurrency(regional) ? regional : fallback;
+}
 
-export function CurrencyProvider({ children }: { children: React.ReactNode }) {
-    const currency = useSyncExternalStore(subscribeCurrency, readStoredCurrency, serverCurrency);
+export function CurrencyProvider({ children, defaultCurrency }: { children: React.ReactNode; defaultCurrency: CurrencyCode }) {
+    const { locale } = useI18n();
+    const getSnapshot = useCallback(() => readStoredCurrency(defaultCurrency), [defaultCurrency]);
+    const getServerSnapshot = useCallback(() => defaultCurrency, [defaultCurrency]);
+    const currency = useSyncExternalStore(subscribeCurrency, getSnapshot, getServerSnapshot);
 
     const setCurrency = useCallback((code: CurrencyCode) => {
         localStorage.setItem(STORAGE_KEY, code);
+        document.cookie = `${CURRENCY_COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`;
         currencyListeners.forEach((listener) => listener());
     }, []);
 
@@ -95,12 +106,12 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
     const formatPrice = useCallback(
         (amount: number) =>
-            new Intl.NumberFormat("en-US", {
+            new Intl.NumberFormat(INTL_LOCALES[locale], {
                 style: "currency",
                 currency,
                 currencyDisplay: "narrowSymbol",
             }).format(amount),
-        [currency]
+        [currency, locale]
     );
 
     const value = useMemo(

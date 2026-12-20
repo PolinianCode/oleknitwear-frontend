@@ -6,6 +6,8 @@ import { useAuth } from './AuthContext';
 import { useCurrency, resolveUnitPrice } from './CurrencyContext';
 import * as cartApi from '@/lib/api/cart';
 import type { CardProduct } from '@/lib/api/types';
+import { useI18n } from '@/lib/i18n/client';
+import { localizedText } from '@/lib/i18n/content';
 
 const GUEST_CART_KEY = "ole_cart_v2";
 const LEGACY_GUEST_CART_KEY = "ole_cart";
@@ -23,6 +25,8 @@ interface CartItem {
 interface GuestProduct {
     id: string;
     name: string;
+    name_pl?: string | null;
+    name_uk?: string | null;
     image: string;
     is_sale: boolean;
     price_usd: number;
@@ -62,6 +66,8 @@ function toGuestProduct(product: CardProduct): GuestProduct {
     return {
         id: String(product.id),
         name: product.name,
+        name_pl: product.name_pl ?? null,
+        name_uk: product.name_uk ?? null,
         image: firstImageUrl(product),
         is_sale: product.is_sale,
         price_usd: product.price_usd,
@@ -96,6 +102,7 @@ function readGuestCart(): GuestCartItem[] {
 export function CartProvider({ children }: { children: React.ReactNode }) {
     const { user, isLoading: authLoading } = useAuth();
     const { currency } = useCurrency();
+    const { locale } = useI18n();
     const [guestCart, setGuestCart] = useState<GuestCartItem[]>([]);
     const [isGuestCartHydrated, setIsGuestCartHydrated] = useState(false);
     const [isCartOpen, setIsCartOpen] = useState(false);
@@ -161,7 +168,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             return serverCart.items.map(item => ({
                 id: item.id,
                 product_id: item.product_id,
-                name: item.product.name,
+                name: localizedText(item.product, "name", locale),
                 price: resolveUnitPrice(item.product, currency),
                 quantity: item.quantity,
                 image: item.product.product_images?.[0]?.url || PLACEHOLDER_IMAGE,
@@ -171,12 +178,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return guestCart.map(({ product, quantity }) => ({
             id: product.id,
             product_id: product.id,
-            name: product.name,
+            name: localizedText(product, "name", locale),
             price: resolveUnitPrice(product, currency),
             quantity,
             image: product.image,
         }));
-    }, [user, serverCart, guestCart, currency]);
+    }, [user, serverCart, guestCart, currency, locale]);
 
     const addToCart = useCallback(async (product: CardProduct, quantity = 1) => {
         const productId = String(product.id);

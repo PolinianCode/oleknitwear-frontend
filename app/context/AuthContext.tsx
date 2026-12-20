@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import * as authApi from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
 import { readSessionExp, refreshSession } from "@/lib/api/client";
+import { useI18n } from "@/lib/i18n/client";
 
 const CLOCK_SKEW_MS = 60_000;
 const CACHE_KEY = "ole_user";
@@ -33,6 +34,7 @@ function isAbortError(err: unknown): boolean {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { locale } = useI18n();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -97,13 +99,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const authUser = await authApi.login(email, password);
+    const authUser = await authApi.login(email, password, locale);
     setUser(authUser);
-  }, []);
+  }, [locale]);
 
   const register = useCallback(async (email: string, password: string, fullName?: string) => {
-    await authApi.register(email, password, fullName || undefined);
-  }, []);
+    await authApi.register(email, password, fullName || undefined, locale);
+  }, [locale]);
 
   const logout = useCallback(async () => {
     try {

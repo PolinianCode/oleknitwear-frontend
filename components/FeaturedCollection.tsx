@@ -1,8 +1,9 @@
 "use client"
 
 import ProductCard from "./products/ProductCard";
-import Link from "next/link";
+import Link from "@/lib/i18n/navigation";
 import type { CardProduct, ApiCategory } from "@/lib/api/types";
+import { useI18n } from "@/lib/i18n/client";
 
 interface FeaturedCollectionProps {
     products: CardProduct[];
@@ -10,6 +11,7 @@ interface FeaturedCollectionProps {
 }
 
 export default function FeaturedCollection({ products, categories }: FeaturedCollectionProps) {
+    const { t } = useI18n();
     if (products.length === 0) return null;
 
     const featuredProducts = products.filter(p => p.featured);
@@ -20,13 +22,13 @@ export default function FeaturedCollection({ products, categories }: FeaturedCol
       <div className="container mx-auto px-4">
         <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
           <div className="max-w-md">
-            <h2 className="text-4xl font-serif text-stone-900 mb-4">Featured Collection</h2>
+            <h2 className="text-4xl font-serif text-stone-900 mb-4">{t.home.featured.title}</h2>
             <p className="text-stone-500 font-sans text-sm tracking-wide">
-              Meticulously handcrafted pieces designed to bring warmth and timeless style to your wardrobe.
+              {t.home.featured.text}
             </p>
           </div>
           <Link href="/shop" className="text-[10px] font-bold uppercase tracking-[0.2em] border-b border-brand text-brand pb-1 hover:opacity-70 transition-opacity">
-            View All Products
+            {t.home.featured.viewAll}
           </Link>
         </div>
 

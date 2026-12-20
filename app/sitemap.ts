@@ -1,16 +1,29 @@
 import { getAllProducts } from "@/lib/api/products";
 import { sortedImageUrls } from "@/lib/products/card";
 import { getCategories } from "@/lib/api/categories";
-import { MetadataRoute } from 'next';
+import { LOCALES, SITE_URL, absoluteSiteUrl } from "@/lib/i18n/config";
+import type { MetadataRoute } from "next";
 
 export const revalidate = 3600;
 
+type Entry = MetadataRoute.Sitemap[number];
+type PageSpec = Omit<Entry, "url" | "alternates"> & { path: string };
+
+function localizedEntries({ path, ...rest }: PageSpec): MetadataRoute.Sitemap {
+    const languages = {
+        ...Object.fromEntries(LOCALES.map((locale) => [locale, absoluteSiteUrl(locale, path)])),
+        "x-default": absoluteSiteUrl("en", path),
+    };
+    return LOCALES.map((locale) => ({
+        ...rest,
+        url: absoluteSiteUrl(locale, path),
+        alternates: { languages },
+    }));
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://ole-knitwear.com';
-
-    let productUrls: MetadataRoute.Sitemap = [];
-    let categoryUrls: MetadataRoute.Sitemap = [];
+    let productPages: PageSpec[] = [];
+    let categoryPages: PageSpec[] = [];
     let latestProductUpdate = new Date();
 
     try {
@@ -22,20 +35,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             );
         }
 
-        productUrls = products.map((product) => {
-            const images = sortedImageUrls(product)
-                .map(url => url.startsWith('http') ? url : `${baseUrl}${url}`);
+        productPages = products.map((product) => ({
+            path: `/shop/${product.slug}`,
+            lastModified: new Date(product.updated_at),
+            changeFrequency: "weekly" as const,
+            priority: 0.8,
+            images: sortedImageUrls(product).map(url => url.startsWith("http") ? url : `${SITE_URL}${url}`),
+        }));
 
-            return {
-                url: `${baseUrl}/shop/${product.slug}`,
-                lastModified: new Date(product.updated_at),
-                changeFrequency: 'weekly' as const,
-                priority: 0.8,
-                images,
-            };
-        });
-
-        categoryUrls = categories.map((category) => {
+        categoryPages = categories.map((category) => {
             const categoryProducts = products.filter(
                 p => String(p.category_id) === String(category.id)
             );
@@ -44,49 +52,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                 : new Date();
 
             return {
-                url: `${baseUrl}/shop/category/${category.slug}`,
+                path: `/shop/category/${category.slug}`,
                 lastModified,
-                changeFrequency: 'weekly' as const,
+                changeFrequency: "weekly" as const,
                 priority: 0.7,
             };
         });
     } catch {
-        productUrls = [];
-        categoryUrls = [];
+        productPages = [];
+        categoryPages = [];
     }
 
-    return [
-        {
-            url: baseUrl,
-            lastModified: latestProductUpdate,
-            changeFrequency: 'weekly' as const,
-            priority: 1,
-        },
-        {
-            url: `${baseUrl}/shop`,
-            lastModified: latestProductUpdate,
-            changeFrequency: 'daily' as const,
-            priority: 0.9,
-        },
-        ...categoryUrls,
-        ...productUrls,
-        {
-            url: `${baseUrl}/care`,
-            lastModified: new Date('2025-01-01'),
-            changeFrequency: 'yearly' as const,
-            priority: 0.6,
-        },
-        {
-            url: `${baseUrl}/shipping-and-delivery`,
-            lastModified: new Date('2025-01-01'),
-            changeFrequency: 'yearly' as const,
-            priority: 0.6,
-        },
-        {
-            url: `${baseUrl}/contact-us`,
-            lastModified: new Date('2025-01-01'),
-            changeFrequency: 'yearly' as const,
-            priority: 0.5,
-        },
+    const pages: PageSpec[] = [
+        { path: "/", lastModified: latestProductUpdate, changeFrequency: "weekly", priority: 1 },
+        { path: "/shop", lastModified: latestProductUpdate, changeFrequency: "daily", priority: 0.9 },
+        ...categoryPages,
+        ...productPages,
+        { path: "/care", lastModified: new Date("2025-01-01"), changeFrequency: "yearly", priority: 0.6 },
+        { path: "/shipping-and-delivery", lastModified: new Date("2025-01-01"), changeFrequency: "yearly", priority: 0.6 },
+        { path: "/contact-us", lastModified: new Date("2025-01-01"), changeFrequency: "yearly", priority: 0.5 },
     ];
+
+    return pages.flatMap(localizedEntries);
 }

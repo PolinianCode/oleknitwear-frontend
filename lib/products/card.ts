@@ -6,6 +6,8 @@ export function toCardProduct(product: ApiProduct | CardProduct): CardProduct {
     return {
         id: product.id,
         name: product.name,
+        name_pl: product.name_pl ?? null,
+        name_uk: product.name_uk ?? null,
         slug: product.slug,
         category_id: product.category_id,
         featured: product.featured,

@@ -3,11 +3,14 @@
 import { useState, useEffect } from "react";
 import { useCart } from "@/app/context/CartContext";
 import { useAuth } from "@/app/context/AuthContext";
-import { useCurrency, type CurrencyCode } from "@/app/context/CurrencyContext";
+import { useCurrency } from "@/app/context/CurrencyContext";
 import type { ApiCategory } from "@/lib/api/types";
-import Link from "next/link";
+import Link from "@/lib/i18n/navigation";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/i18n/navigation";
+import { useI18n } from "@/lib/i18n/client";
+import { CURRENCIES } from "@/lib/i18n/config";
+import { LanguageDropdown, LanguageList } from "@/components/LanguageSwitcher";
 import { ShoppingBag, ChevronDown, Menu, X, User, LogOut, Shield } from "lucide-react";
 
 export default function Header({ categories }: { categories: ApiCategory[] }) {
@@ -15,6 +18,9 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
   const { setIsCartOpen, cart } = useCart();
   const { user, isLoading: authLoading, logout } = useAuth();
   const { currency, setCurrency } = useCurrency();
+  const { t } = useI18n();
+  const nav = t.common.nav;
+  const h = t.common.header;
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShopDropdownOpen, setIsShopDropdownOpen] = useState(false);
@@ -50,7 +56,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const currencies: CurrencyCode[] = ["PLN", "UAH", "USD", "EUR"];
+  const currencies = CURRENCIES;
 
   const headerBg = isMenuOpen
     ? "bg-white"
@@ -69,6 +75,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
         <button
           className="md:hidden p-2 -ml-2 hover:cursor-pointer"
           onClick={() => setIsMenuOpen(!isMenuOpen)}
+          aria-label={isMenuOpen ? h.closeMenu : h.openMenu}
         >
           {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
@@ -80,7 +87,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
             onMouseLeave={() => setIsShopDropdownOpen(false)}
           >
             <Link href="/shop" className="flex items-center gap-1 hover:text-brand transition-colors">
-              Shop
+              {nav.shop}
               <ChevronDown
                 size={12}
                 className={`transition-transform duration-300 ${isShopDropdownOpen ? "rotate-180" : ""}`}
@@ -93,7 +100,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
                   href="/shop"
                   className={`block px-5 py-3 text-[11px] uppercase tracking-widest transition-colors ${pathname === "/shop" ? "text-brand bg-stone-50" : "text-stone-600 hover:bg-stone-50 hover:text-brand"}`}
                 >
-                  All Products
+                  {nav.allProducts}
                 </Link>
                 {categories.map((cat) => (
                   <Link
@@ -107,9 +114,9 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
               </div>
             </div>
           </div>
-          <Link href="/care" className="hover:text-brand transition-colors">Care Guide</Link>
-          <Link href="/shipping-and-delivery" className="hover:text-brand transition-colors">Shipping & delivery</Link>
-          <Link href="/contact-us" className="hover:text-brand transition-colors">Contact Us</Link>
+          <Link href="/care" className="hover:text-brand transition-colors">{nav.careGuide}</Link>
+          <Link href="/shipping-and-delivery" className="hover:text-brand transition-colors">{nav.shipping}</Link>
+          <Link href="/contact-us" className="hover:text-brand transition-colors">{nav.contact}</Link>
         </nav>
 
         <div className="absolute left-1/2 -translate-x-1/2">
@@ -117,7 +124,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
             <div className="relative w-[100px] h-[40px] md:w-[120px] md:h-[45px]">
               <Image
                 src="/images/logo.png"
-                alt="Ole Knitwear Logotype"
+                alt={h.logoAlt}
                 fill
                 sizes="120px"
                 className={`object-contain transition-all duration-300`}
@@ -133,7 +140,8 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
             <Link
               href={user ? (user.role === "admin" ? "/admin" : "/profile") : "/login"}
               className="hidden md:flex items-center group"
-              title={user ? user.email : "Sign in"}
+              title={user ? user.email : h.signInTitle}
+              aria-label={user ? user.email : h.signInTitle}
             >
               <User
                 size={20}
@@ -143,7 +151,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
             </Link>
           )}
 
-          <button className="relative group flex items-center" onClick={() => setIsCartOpen(true)}>
+          <button className="relative group flex items-center" onClick={() => setIsCartOpen(true)} aria-label={h.openBag}>
             <ShoppingBag
               size={20}
               strokeWidth={1.5}
@@ -154,9 +162,12 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
             </span>
           </button>
 
+          <LanguageDropdown />
+
           <div className="relative hidden md:block">
             <button
               onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
+              aria-label={h.currency}
               className="flex items-center gap-1 text-[12px] font-bold tracking-widest uppercase hover:text-brand transition-colors hover:cursor-pointer"
             >
               {currency}
@@ -197,7 +208,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
       `}>
 
         <div className="flex justify-between items-center p-6 border-b border-stone-100">
-          <button onClick={() => setIsMenuOpen(false)} className="p-2 hover:cursor-pointer">
+          <button onClick={() => setIsMenuOpen(false)} className="p-2 hover:cursor-pointer" aria-label={h.closeMenu}>
             <X size={28} className="text-stone-900" />
           </button>
         </div>
@@ -205,7 +216,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
         <nav className="flex flex-col p-8 gap-8 mt-10">
           <div className="border-b border-stone-100 pb-4">
             <div className="flex items-center justify-between">
-              <Link href="/shop" className="text-3xl font-serif text-stone-900">Shop</Link>
+              <Link href="/shop" className="text-3xl font-serif text-stone-900">{nav.shop}</Link>
               <button
                 onClick={() => setIsMobileShopOpen(!isMobileShopOpen)}
                 className="p-2 hover:cursor-pointer"
@@ -219,7 +230,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
             <div className={`overflow-hidden transition-all duration-300 ${isMobileShopOpen ? "max-h-60 opacity-100 mt-4" : "max-h-0 opacity-0"}`}>
               <div className="flex flex-col gap-3 pl-4">
                 <Link href="/shop" className="text-base text-stone-500 hover:text-brand transition-colors">
-                  All Products
+                  {nav.allProducts}
                 </Link>
                 {categories.map((cat) => (
                   <Link
@@ -233,12 +244,17 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
               </div>
             </div>
           </div>
-          <Link href="/care" className="text-3xl font-serif text-stone-900 border-b border-stone-100 pb-4">Care Guide</Link>
-          <Link href="/shipping-and-delivery" className="text-3xl font-serif text-stone-900 border-b border-stone-100 pb-4">Shipping & Delivery</Link>
-          <Link href="/contact-us" className="text-3xl font-serif text-stone-900 border-b border-stone-100 pb-4">Contact Us</Link>
+          <Link href="/care" className="text-3xl font-serif text-stone-900 border-b border-stone-100 pb-4">{nav.careGuide}</Link>
+          <Link href="/shipping-and-delivery" className="text-3xl font-serif text-stone-900 border-b border-stone-100 pb-4">{nav.shipping}</Link>
+          <Link href="/contact-us" className="text-3xl font-serif text-stone-900 border-b border-stone-100 pb-4">{nav.contact}</Link>
 
           <div className="mt-8">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-6">Change Currency</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-6">{h.language}</p>
+            <LanguageList onSelect={() => setIsMenuOpen(false)} />
+          </div>
+
+          <div className="mt-8">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-6">{h.changeCurrency}</p>
             <div className="flex gap-6">
               {currencies.map(code => (
                 <button
@@ -254,7 +270,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
 
           {!authLoading && (
             <div className="mt-8">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-6">Account</p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-stone-400 mb-6">{h.account}</p>
               {user ? (
                 <div className="space-y-4">
                   <Link href="/profile" className="flex items-center gap-3 text-sm text-stone-600 hover:text-brand transition-colors">
@@ -264,7 +280,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
                   {user.role === "admin" && (
                     <Link href="/admin" className="flex items-center gap-3 text-sm text-stone-900 font-medium hover:text-brand transition-colors">
                       <Shield size={16} />
-                      Admin Dashboard
+                      {h.adminDashboard}
                     </Link>
                   )}
                   <button
@@ -272,17 +288,17 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
                     className="flex items-center gap-3 text-sm text-stone-500 hover:text-red-600 transition-colors hover:cursor-pointer"
                   >
                     <LogOut size={16} />
-                    Sign Out
+                    {h.signOut}
                   </button>
                 </div>
               ) : (
                 <div className="space-y-4">
                   <Link href="/login" className="flex items-center gap-3 text-sm text-stone-900 font-medium hover:text-brand transition-colors">
                     <User size={16} />
-                    Sign In
+                    {h.signIn}
                   </Link>
                   <Link href="/register" className="flex items-center gap-3 text-sm text-stone-500 hover:text-brand transition-colors">
-                    Create Account
+                    {h.createAccount}
                   </Link>
                 </div>
               )}

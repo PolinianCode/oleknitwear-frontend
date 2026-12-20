@@ -6,7 +6,9 @@ import { SortHeader, SortDir } from "./SortHeader";
 import { ProductModal } from "./ProductModal";
 import { DeleteModal } from "./DeleteModal";
 import { Pagination } from "@/components/Pagination";
-import { formatDate } from "./utils";
+import { SHORT_DATE } from "./utils";
+import { useI18n } from "@/lib/i18n/client";
+import { MissingTranslationBadges } from "./LanguageTabs";
 
 interface ProductsTabProps {
     products: ApiProduct[];
@@ -18,6 +20,9 @@ interface ProductsTabProps {
 }
 
 export function ProductsTab({ products, categories, loading, page, totalPages, onPageChange }: ProductsTabProps) {
+    const { t, formatDate } = useI18n();
+    const p = t.admin.products;
+    const actions = t.admin.actions;
     const [sortKey, setSortKey] = useState<"name" | "price_uah" | "category_id" | "created_at">("created_at");
     const [sortDir, setSortDir] = useState<SortDir>("desc");
     const [modalProduct, setModalProduct] = useState<ApiProduct | null>(null);
@@ -34,7 +39,6 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
         return cat?.name || "—";
     };
 
-    // Sort happens client-side on the current server page (10 items)
     const sorted = [...products].sort((a, b) => {
         const mul = sortDir === "asc" ? 1 : -1;
         if (sortKey === "name") return mul * a.name.localeCompare(b.name);
@@ -61,7 +65,7 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
             <div className="bg-white border border-stone-100 rounded flex items-center justify-center py-32">
                 <div className="flex flex-col items-center gap-3">
                     <Loader2 size={22} className="animate-spin text-stone-300" />
-                    <p className="text-[10px] uppercase tracking-widest text-stone-300 font-bold">Loading products</p>
+                    <p className="text-[10px] uppercase tracking-widest text-stone-300 font-bold">{p.loading}</p>
                 </div>
             </div>
         );
@@ -75,7 +79,7 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
                     className="flex items-center gap-2 px-5 py-2.5 bg-stone-900 text-white text-[10px] font-bold uppercase tracking-[0.15em] rounded hover:bg-brand transition-colors hover:cursor-pointer"
                 >
                     <Plus size={14} />
-                    Add Product
+                    {p.add}
                 </button>
             </div>
 
@@ -83,12 +87,12 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
                 <table className="w-full">
                     <thead>
                         <tr className="border-b border-stone-100 bg-stone-50/50">
-                            <SortHeader label="Product" active={sortKey === "name"} dir={sortKey === "name" ? sortDir : undefined} onClick={() => toggleSort("name")} />
-                            <SortHeader label="Category" active={sortKey === "category_id"} dir={sortKey === "category_id" ? sortDir : undefined} onClick={() => toggleSort("category_id")} className="hidden sm:table-cell" />
-                            <SortHeader label="Price" active={sortKey === "price_uah"} dir={sortKey === "price_uah" ? sortDir : undefined} onClick={() => toggleSort("price_uah")} />
-                            <th className="text-left px-5 py-3 hidden lg:table-cell"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">Details</span></th>
-                            <SortHeader label="Added" active={sortKey === "created_at"} dir={sortKey === "created_at" ? sortDir : undefined} onClick={() => toggleSort("created_at")} className="hidden md:table-cell" />
-                            <th className="text-right px-5 py-3"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">Actions</span></th>
+                            <SortHeader label={p.columns.product} active={sortKey === "name"} dir={sortKey === "name" ? sortDir : undefined} onClick={() => toggleSort("name")} />
+                            <SortHeader label={p.columns.category} active={sortKey === "category_id"} dir={sortKey === "category_id" ? sortDir : undefined} onClick={() => toggleSort("category_id")} className="hidden sm:table-cell" />
+                            <SortHeader label={p.columns.price} active={sortKey === "price_uah"} dir={sortKey === "price_uah" ? sortDir : undefined} onClick={() => toggleSort("price_uah")} />
+                            <th className="text-left px-5 py-3 hidden lg:table-cell"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">{p.columns.details}</span></th>
+                            <SortHeader label={p.columns.added} active={sortKey === "created_at"} dir={sortKey === "created_at" ? sortDir : undefined} onClick={() => toggleSort("created_at")} className="hidden md:table-cell" />
+                            <th className="text-right px-5 py-3"><span className="text-[10px] uppercase tracking-widest font-bold text-stone-400">{p.columns.actions}</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -109,13 +113,14 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
                                                 )}
                                             </div>
                                             <div className="min-w-0">
-                                                <div className="flex items-center gap-2">
+                                                <div className="flex items-center gap-2 flex-wrap">
                                                     <p className="text-sm font-medium text-stone-900 truncate">{product.name}</p>
                                                     {product.featured && (
                                                         <span className="inline-flex items-center text-[9px] px-1.5 py-0.5 bg-amber-50 text-amber-600 rounded-full font-bold uppercase tracking-wider flex-shrink-0">
-                                                            Featured
+                                                            {p.featured}
                                                         </span>
                                                     )}
+                                                    <MissingTranslationBadges item={product} />
                                                 </div>
                                                 <p className="text-xs text-stone-400 truncate max-w-[180px] sm:max-w-[220px]">
                                                     {product.description || <span className="sm:hidden">{getCategoryName(product.category_id)}</span>}
@@ -144,23 +149,25 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
                                                 )}
                                             </div>
                                         ) : (
-                                            <span className="text-xs text-stone-300 italic">No metadata</span>
+                                            <span className="text-xs text-stone-300 italic">{p.noMetadata}</span>
                                         )}
                                     </td>
-                                    <td className="px-5 py-4 text-sm text-stone-400 tabular-nums hidden md:table-cell">{formatDate(product.created_at)}</td>
+                                    <td className="px-5 py-4 text-sm text-stone-400 tabular-nums hidden md:table-cell">{formatDate(product.created_at, SHORT_DATE)}</td>
                                     <td className="px-3 sm:px-5 py-4">
                                         <div className="flex items-center justify-end gap-1 sm:opacity-40 sm:group-hover:opacity-100 transition-opacity">
                                             <button
                                                 onClick={() => handleEdit(product)}
                                                 className="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors hover:cursor-pointer"
-                                                title="Edit"
+                                                title={actions.edit}
+                                                aria-label={actions.edit}
                                             >
                                                 <Pencil size={14} />
                                             </button>
                                             <button
                                                 onClick={() => setDeleteTarget(product)}
                                                 className="p-2 text-stone-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors hover:cursor-pointer"
-                                                title="Delete"
+                                                title={actions.delete}
+                                                aria-label={actions.delete}
                                             >
                                                 <Trash2 size={14} />
                                             </button>
@@ -170,7 +177,7 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
                             );
                         })}
                         {sorted.length === 0 && (
-                            <tr><td colSpan={6} className="text-center py-20 font-serif italic text-stone-300 text-lg">No products found.</td></tr>
+                            <tr><td colSpan={6} className="text-center py-20 font-serif italic text-stone-300 text-lg">{p.empty}</td></tr>
                         )}
                     </tbody>
                 </table>

@@ -6,7 +6,16 @@ export interface ProductImage {
     created_at: string;
 }
 
-export interface ApiProduct {
+export interface ProductTranslations {
+    name_pl?: string | null;
+    name_uk?: string | null;
+    description_pl?: string | null;
+    description_uk?: string | null;
+    metadata_pl?: Record<string, string> | null;
+    metadata_uk?: Record<string, string> | null;
+}
+
+export interface ApiProduct extends ProductTranslations {
     id: string;
     name: string;
     slug: string;
@@ -32,13 +41,20 @@ export interface ApiProduct {
 }
 
 export type CardProduct = Pick<ApiProduct,
-    | "id" | "name" | "slug" | "category_id" | "featured"
+    | "id" | "name" | "name_pl" | "name_uk" | "slug" | "category_id" | "featured"
     | "is_new" | "is_sale" | "is_in_stock" | "is_pre_order"
     | "price_uah" | "price_pln" | "price_eur" | "price_usd"
     | "sale_price_uah" | "sale_price_pln" | "sale_price_eur" | "sale_price_usd"
 > & { product_images: Pick<ProductImage, "url" | "sort_order">[] };
 
-export interface ApiCategory {
+export interface CategoryTranslations {
+    name_pl?: string | null;
+    name_uk?: string | null;
+    description_pl?: string | null;
+    description_uk?: string | null;
+}
+
+export interface ApiCategory extends CategoryTranslations {
     id: string;
     name: string;
     slug: string;
@@ -60,7 +76,7 @@ export interface MetadataEntry {
     value: string;
 }
 
-export interface CreateProductPayload {
+export interface CreateProductPayload extends ProductTranslations {
     name: string;
     description?: string;
     price_uah: number;
@@ -81,7 +97,7 @@ export interface CreateProductPayload {
     images: { url: string; sort_order: number }[];
 }
 
-export interface UpdateProductPayload {
+export interface UpdateProductPayload extends ProductTranslations {
     name?: string;
     description?: string;
     price_uah?: number;
@@ -102,12 +118,12 @@ export interface UpdateProductPayload {
     images?: { id?: string; url: string; sort_order: number }[];
 }
 
-export interface CreateCategoryPayload {
+export interface CreateCategoryPayload extends CategoryTranslations {
     name: string;
     description?: string;
 }
 
-export interface UpdateCategoryPayload {
+export interface UpdateCategoryPayload extends CategoryTranslations {
     name?: string;
     description?: string;
 }
@@ -161,6 +177,7 @@ export interface ApiOrder {
     payment_method: string;
     payment_status: PaymentStatus;
     currency: string;
+    language?: string;
     subtotal: number;
     total: number;
     notes: string | null;
@@ -171,7 +188,7 @@ export interface ApiOrder {
 
 export interface AuthLoginResponse {
     success: boolean;
-    user: { email: string; role: "admin" | "customer"; full_name?: string };
+    user: { email: string; role: "admin" | "customer"; full_name?: string; language?: string };
 }
 
 export interface UploadPresignedResponse {

@@ -1,0 +1,36 @@
+import type { Messages } from "../types";
+
+export const contact: Messages["contact"] = {
+    seo: {
+        title: "Контакти",
+        description: "Зв’яжіться з Ole Knitwear. Маєте запитання щодо розміру, індивідуального замовлення чи співпраці? Будемо раді вам допомогти.",
+        keywords: ["контакти ole knitwear", "трикотаж на замовлення", "светр ручної роботи замовити", "запитання про трикотаж"],
+        twitterDescription: "Зв’яжіться з Ole Knitwear щодо індивідуальних замовлень і запитань.",
+        ogImageAlt: "Контакти Ole Knitwear",
+        pageName: "Контакти Ole Knitwear",
+    },
+    titleStart: "Зв’яжіться",
+    titleEmphasis: "з нами",
+    intro: "Маєте запитання щодо розміру, індивідуального замовлення чи просто хочете привітатися? Будемо раді отримати вашу звістку.",
+    emailUs: "Напишіть нам",
+    instagram: "Instagram",
+    whatsapp: "WhatsApp",
+    responseTime: "Час відповіді",
+    responseText: "Зазвичай ми відповідаємо протягом 24 годин.",
+    form: {
+        fullName: "Ім’я та прізвище",
+        email: "Електронна пошта",
+        message: "Повідомлення",
+        fullNamePlaceholder: "Олена Коваль",
+        emailPlaceholder: "olena@example.com",
+        messagePlaceholder: "Розкажіть про ваше індивідуальне замовлення...",
+        submit: "Надіслати повідомлення",
+        sending: "Надсилаємо...",
+        sentTitle: "Повідомлення надіслано",
+        sentText: "Дякуємо, що звернулися. Ми скоро з вами зв’яжемося.",
+        sendAnother: "Надіслати ще одне повідомлення",
+        error: "Щось пішло не так. Спробуйте ще раз.",
+        rateLimited: "Забагато повідомлень. Спробуйте пізніше.",
+        invalid: "Перевірте форму: потрібні ім’я, коректна електронна адреса та текст повідомлення.",
+    },
+};

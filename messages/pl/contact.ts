@@ -1,0 +1,36 @@
+import type { Messages } from "../types";
+
+export const contact: Messages["contact"] = {
+    seo: {
+        title: "Kontakt",
+        description: "Skontaktuj się z Ole Knitwear. Pytania o rozmiary, zamówienia na indywidualne życzenie lub współpracę? Chętnie Cię wysłuchamy.",
+        keywords: ["kontakt ole knitwear", "dzianina na zamówienie", "ręcznie robiony sweter zapytanie", "pytania o dzianinę"],
+        twitterDescription: "Skontaktuj się z Ole Knitwear w sprawie zamówień indywidualnych i pytań.",
+        ogImageAlt: "Kontakt z Ole Knitwear",
+        pageName: "Kontakt z Ole Knitwear",
+    },
+    titleStart: "Napisz",
+    titleEmphasis: "do nas",
+    intro: "Masz pytanie o rozmiar, zamówienie na indywidualne życzenie albo po prostu chcesz się przywitać? Chętnie się odezwiemy.",
+    emailUs: "Napisz e-mail",
+    instagram: "Instagram",
+    whatsapp: "WhatsApp",
+    responseTime: "Czas odpowiedzi",
+    responseText: "Zwykle odpowiadamy w ciągu 24 godzin.",
+    form: {
+        fullName: "Imię i nazwisko",
+        email: "Adres e-mail",
+        message: "Wiadomość",
+        fullNamePlaceholder: "Anna Kowalska",
+        emailPlaceholder: "anna@example.com",
+        messagePlaceholder: "Opisz swoje zamówienie lub pytanie...",
+        submit: "Wyślij wiadomość",
+        sending: "Wysyłanie...",
+        sentTitle: "Wiadomość wysłana",
+        sentText: "Dziękujemy za kontakt. Wkrótce się odezwiemy.",
+        sendAnother: "Wyślij kolejną wiadomość",
+        error: "Coś poszło nie tak. Spróbuj ponownie.",
+        rateLimited: "Wysłano zbyt wiele wiadomości. Spróbuj ponownie później.",
+        invalid: "Sprawdź formularz: wymagane są imię, prawidłowy adres e-mail i treść wiadomości.",
+    },
+};
