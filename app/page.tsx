@@ -4,11 +4,13 @@ import HeroSlider from "@/components/HeroSlider"
 import OurHistory from "@/components/OurHistory"
 import { getFeaturedProducts } from "@/lib/api/products"
 import { getCategories } from "@/lib/api/categories"
+import { toCardProduct } from "@/lib/products/card"
+import type { CardProduct } from "@/lib/api/types"
 
 const slides = [
   {
     id: 1,
-    src: "/images/slide3.png",
+    src: "/images/slide3.jpg",
     alt: "Woman wearing a cozy hand-knitted sweater by Ole Knitwear",
     title: "Warmth You Can Feel",
     subtitle: "Colour. Texture. A little bit of Magic.",
@@ -18,7 +20,7 @@ const slides = [
   },
   {
     id: 2,
-    src: "/images/slide2.png",
+    src: "/images/slide2.jpg",
     alt: "Close-up of soft handmade wool knitwear texture",
     title: "Soft Handmade Wool",
     subtitle: "PREMIUM MATERIALS",
@@ -29,16 +31,18 @@ const slides = [
 ]
 
 export default async function Home() {
-  let products: import("@/lib/api/types").ApiProduct[] = [];
+  let products: CardProduct[] = [];
   let categories: Awaited<ReturnType<typeof getCategories>> = [];
 
   try {
-    [products, categories] = await Promise.all([
+    const [featured, allCategories] = await Promise.all([
       getFeaturedProducts(),
       getCategories(),
     ]);
+    products = featured.map(toCardProduct);
+    categories = allCategories;
   } catch {
-    // API unavailable, render page without featured products
+    products = [];
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://ole-knitwear.com";

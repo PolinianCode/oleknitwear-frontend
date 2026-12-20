@@ -24,3 +24,10 @@ export async function uploadImage(file: File): Promise<string> {
 
     return publicUrl;
 }
+
+export async function deleteUploadedImage(url: string): Promise<void> {
+    await fetchApi("/api/upload/delete", {
+        method: "POST",
+        body: JSON.stringify({ url }),
+    });
+}

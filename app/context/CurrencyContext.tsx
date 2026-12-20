@@ -1,7 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import type { ApiProduct } from "@/lib/api/types";
+import React, { createContext, useContext, useCallback, useMemo, useSyncExternalStore } from "react";
 
 export type CurrencyCode = "USD" | "EUR" | "PLN" | "UAH";
 
@@ -25,7 +24,7 @@ interface CurrencyContextType {
     currency: CurrencyCode;
     setCurrency: (code: CurrencyCode) => void;
     symbol: string;
-    getPrice: (product: ApiProduct) => PriceInfo;
+    getPrice: (product: PricedProduct) => PriceInfo;
     formatPrice: (amount: number) => string;
 }
 
@@ -51,7 +50,7 @@ export function resolveUnitPrice(product: PricedProduct, currency: CurrencyCode)
     return product[`price_${key}`] ?? 0;
 }
 
-function getPriceFields(product: ApiProduct, currency: CurrencyCode): PriceInfo {
+function getPriceFields(product: PricedProduct, currency: CurrencyCode): PriceInfo {
     const symbol = CURRENCY_SYMBOLS[currency];
     const key = currency.toLowerCase() as "usd" | "eur" | "pln" | "uah";
 
@@ -61,25 +60,36 @@ function getPriceFields(product: ApiProduct, currency: CurrencyCode): PriceInfo 
     return { price, salePrice, symbol, code: currency };
 }
 
-export function CurrencyProvider({ children }: { children: React.ReactNode }) {
-    const [currency, setCurrencyState] = useState<CurrencyCode>("USD");
+const currencyListeners = new Set<() => void>();
 
-    useEffect(() => {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved && ["USD", "EUR", "PLN", "UAH"].includes(saved)) {
-            setCurrencyState(saved as CurrencyCode);
-        }
-    }, []);
+function subscribeCurrency(listener: () => void) {
+    currencyListeners.add(listener);
+    window.addEventListener("storage", listener);
+    return () => {
+        currencyListeners.delete(listener);
+        window.removeEventListener("storage", listener);
+    };
+}
+
+function readStoredCurrency(): CurrencyCode {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved && saved in CURRENCY_SYMBOLS ? (saved as CurrencyCode) : "USD";
+}
+
+const serverCurrency = (): CurrencyCode => "USD";
+
+export function CurrencyProvider({ children }: { children: React.ReactNode }) {
+    const currency = useSyncExternalStore(subscribeCurrency, readStoredCurrency, serverCurrency);
 
     const setCurrency = useCallback((code: CurrencyCode) => {
-        setCurrencyState(code);
         localStorage.setItem(STORAGE_KEY, code);
+        currencyListeners.forEach((listener) => listener());
     }, []);
 
     const symbol = CURRENCY_SYMBOLS[currency];
 
     const getPrice = useCallback(
-        (product: ApiProduct) => getPriceFields(product, currency),
+        (product: PricedProduct) => getPriceFields(product, currency),
         [currency]
     );
 
@@ -93,8 +103,13 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
         [currency]
     );
 
+    const value = useMemo(
+        () => ({ currency, setCurrency, symbol, getPrice, formatPrice }),
+        [currency, setCurrency, symbol, getPrice, formatPrice]
+    );
+
     return (
-        <CurrencyContext.Provider value={{ currency, setCurrency, symbol, getPrice, formatPrice }}>
+        <CurrencyContext.Provider value={value}>
             {children}
         </CurrencyContext.Provider>
     );

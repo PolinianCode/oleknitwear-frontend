@@ -1,4 +1,5 @@
-import { getProducts } from "@/lib/api/products";
+import { getAllProducts } from "@/lib/api/products";
+import { sortedImageUrls } from "@/lib/products/card";
 import { getCategories } from "@/lib/api/categories";
 import { MetadataRoute } from 'next';
 
@@ -13,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     let latestProductUpdate = new Date();
 
     try {
-        const [{ data: products }, categories] = await Promise.all([getProducts({ limit: 200 }), getCategories()]);
+        const [products, categories] = await Promise.all([getAllProducts(), getCategories()]);
 
         if (products.length > 0) {
             latestProductUpdate = new Date(
@@ -22,9 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }
 
         productUrls = products.map((product) => {
-            const images = product.product_images
-                ?.sort((a, b) => a.sort_order - b.sort_order)
-                .map(img => img.url.startsWith('http') ? img.url : `${baseUrl}${img.url}`) ?? [];
+            const images = sortedImageUrls(product)
+                .map(url => url.startsWith('http') ? url : `${baseUrl}${url}`);
 
             return {
                 url: `${baseUrl}/shop/${product.slug}`,
@@ -51,7 +51,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             };
         });
     } catch {
-        // API unavailable, return static sitemap
+        productUrls = [];
+        categoryUrls = [];
     }
 
     return [

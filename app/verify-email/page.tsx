@@ -11,17 +11,14 @@ import Link from "next/link";
 function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
-  const [message, setMessage] = useState("");
+  const token = searchParams.get("token");
+  const [status, setStatus] = useState<"loading" | "success" | "error">(token ? "loading" : "error");
+  const [message, setMessage] = useState(token ? "" : "Verification token is missing.");
 
   useEffect(() => {
-    const token = searchParams.get("token");
+    if (!token) return;
 
-    if (!token) {
-      setStatus("error");
-      setMessage("Verification token is missing.");
-      return;
-    }
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
 
     const verify = async () => {
       try {
@@ -29,8 +26,7 @@ function VerifyEmailContent() {
         setStatus("success");
         setMessage("Your email has been verified successfully!");
 
-        // Redirect to login after 3 seconds
-        setTimeout(() => {
+        redirectTimer = setTimeout(() => {
           router.push("/login");
         }, 3000);
       } catch (err) {
@@ -44,7 +40,9 @@ function VerifyEmailContent() {
     };
 
     verify();
-  }, [searchParams, router]);
+
+    return () => clearTimeout(redirectTimer);
+  }, [token, router]);
 
   return (
     <main className="bg-stone-50 min-h-screen pt-32 pb-20 font-sans">

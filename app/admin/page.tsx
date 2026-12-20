@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { redirect } from "next/navigation";
 import { useAuth } from "@/app/context/AuthContext";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import { useAdminProducts, useCategories, useAdminUsers, useAdminOrders } from "@/lib/api/hooks";
+import { useAdminProducts, useCategories, useAdminUsers, useAdminOrders, useDebouncedValue } from "@/lib/api/hooks";
 import {
   Users, Package, Search, Tag, RefreshCw, Loader2, ShoppingBag,
 } from "lucide-react";
@@ -46,24 +46,27 @@ function AdminContent() {
   const [ordersPage, setOrdersPage] = useState(1);
   const [orderStatus, setOrderStatus] = useState("");
 
-  useEffect(() => {
+  const debouncedSearch = useDebouncedValue(search.trim());
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
     setProductsPage(1);
     setUsersPage(1);
     setOrdersPage(1);
-  }, [search]);
+  };
 
-  const { products, meta: productsMeta, isLoading: loadingProducts, error: productsError, mutate: mutateProducts } = useAdminProducts(productsPage, search);
-  const { categories, isLoading: loadingCategories, error: categoriesError, mutate: mutateCategories } = useCategories();
-  const { users, meta: usersMeta, isLoading: loadingUsers, error: usersError, mutate: mutateUsers } = useAdminUsers(usersPage, search);
-  const { orders, meta: ordersMeta, isLoading: loadingOrders, error: ordersError, mutate: mutateOrders } = useAdminOrders(ordersPage, search, orderStatus || undefined);
+  const { products, meta: productsMeta, isLoading: loadingProducts, error: productsError, mutate: mutateProducts } = useAdminProducts(productsPage, debouncedSearch, activeTab === "products");
+  const { categories, isLoading: loadingCategories, error: categoriesError, mutate: mutateCategories } = useCategories({ fresh: true });
+  const { users, meta: usersMeta, isLoading: loadingUsers, error: usersError, mutate: mutateUsers } = useAdminUsers(usersPage, debouncedSearch, activeTab === "customers");
+  const { orders, meta: ordersMeta, isLoading: loadingOrders, error: ordersError, mutate: mutateOrders } = useAdminOrders(ordersPage, debouncedSearch, orderStatus || undefined, activeTab === "orders");
 
   const apiError = productsError?.message || categoriesError?.message || usersError?.message || ordersError?.message || "";
 
   const handleRefresh = () => {
-    mutateProducts();
     mutateCategories();
-    mutateUsers();
-    mutateOrders();
+    if (activeTab === "products") mutateProducts();
+    if (activeTab === "customers") mutateUsers();
+    if (activeTab === "orders") mutateOrders();
   };
 
   const isLoading = loadingProducts || loadingCategories || loadingUsers || loadingOrders;
@@ -91,14 +94,14 @@ function AdminContent() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
             <div className="flex gap-0 border-b border-stone-200 sm:border-0 overflow-x-auto flex-nowrap">
               {([
-                { key: "orders" as Tab, label: "Orders", icon: <ShoppingBag size={15} />, count: ordersMeta.total },
-                { key: "products" as Tab, label: "Products", icon: <Package size={15} />, count: productsMeta.total },
+                { key: "orders" as Tab, label: "Orders", icon: <ShoppingBag size={15} />, count: ordersMeta?.total },
+                { key: "products" as Tab, label: "Products", icon: <Package size={15} />, count: productsMeta?.total },
                 { key: "categories" as Tab, label: "Categories", icon: <Tag size={15} />, count: categories.length },
-                { key: "customers" as Tab, label: "Customers", icon: <Users size={15} />, count: usersMeta.total },
+                { key: "customers" as Tab, label: "Customers", icon: <Users size={15} />, count: usersMeta?.total },
               ]).map((tab, i, arr) => (
                 <button
                   key={tab.key}
-                  onClick={() => { setActiveTab(tab.key); setSearch(""); }}
+                  onClick={() => { setActiveTab(tab.key); handleSearchChange(""); }}
                   className={`flex items-center gap-2 px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.15em] transition-colors hover:cursor-pointer ${activeTab === tab.key
                       ? "bg-stone-900 text-white"
                       : "bg-white text-stone-400 hover:text-stone-600 border border-stone-200"
@@ -106,10 +109,12 @@ function AdminContent() {
                 >
                   {tab.icon}
                   {tab.label}
-                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${activeTab === tab.key ? "bg-white/20 text-white" : "bg-stone-100 text-stone-400"
-                    }`}>
-                    {tab.count}
-                  </span>
+                  {tab.count !== undefined && (
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${activeTab === tab.key ? "bg-white/20 text-white" : "bg-stone-100 text-stone-400"
+                      }`}>
+                      {tab.count}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -119,7 +124,7 @@ function AdminContent() {
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder={activeTab === "customers" ? "Search by name or email..." : activeTab === "categories" ? "Search by category name..." : "Search by product name..."}
                 className="w-full pl-10 pr-4 py-2.5 bg-white border border-stone-200 rounded text-sm text-stone-900 font-light focus:border-brand outline-none transition-colors"
               />
@@ -149,7 +154,7 @@ function AdminContent() {
                 orders={orders}
                 loading={loadingOrders}
                 page={ordersPage}
-                totalPages={ordersMeta.totalPages}
+                totalPages={ordersMeta?.totalPages ?? 0}
                 onPageChange={setOrdersPage}
                 mutate={mutateOrders}
               />
@@ -157,11 +162,11 @@ function AdminContent() {
           )}
           {activeTab === "customers" && (
             <CustomersTable
-              search={search}
+              search={debouncedSearch}
               users={users}
               loading={loadingUsers}
               page={usersPage}
-              totalPages={usersMeta.totalPages}
+              totalPages={usersMeta?.totalPages ?? 0}
               onPageChange={setUsersPage}
             />
           )}
@@ -178,7 +183,7 @@ function AdminContent() {
               categories={categories}
               loading={loadingProducts}
               page={productsPage}
-              totalPages={productsMeta.totalPages}
+              totalPages={productsMeta?.totalPages ?? 0}
               onPageChange={setProductsPage}
             />
           )}

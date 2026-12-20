@@ -2,10 +2,10 @@
 
 import ProductCard from "./products/ProductCard";
 import Link from "next/link";
-import type { ApiProduct, ApiCategory } from "@/lib/api/types";
+import type { CardProduct, ApiCategory } from "@/lib/api/types";
 
 interface FeaturedCollectionProps {
-    products: ApiProduct[];
+    products: CardProduct[];
     categories: ApiCategory[];
 }
 

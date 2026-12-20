@@ -9,13 +9,15 @@ import ProductGallery from "@/components/products/ProductGallery";
 import ProductCard from "@/components/products/ProductCard";
 import RecentlyViewed from "@/components/products/RecentlyViewed";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import type { ApiProduct, ApiCategory } from "@/lib/api/types";
+import type { ApiProduct, ApiCategory, CardProduct } from "@/lib/api/types";
+import { toCardProduct } from "@/lib/products/card";
+import { rememberViewed } from "@/lib/products/recently-viewed";
 
 interface ProductClientProps {
   product: ApiProduct;
   category?: ApiCategory;
   images: string[];
-  relatedProducts?: ApiProduct[];
+  relatedProducts?: CardProduct[];
   categories?: ApiCategory[];
 }
 
@@ -33,13 +35,8 @@ export default function ProductClient({ product, category, images, relatedProduc
   };
 
   useEffect(() => {
-    const recentlyViewed: string[] = JSON.parse(localStorage.getItem("recently_viewed") || "[]");
-    const updatedList = [
-      product.slug,
-      ...recentlyViewed.filter((slug) => slug !== product.slug)
-    ].slice(0, 4);
-    localStorage.setItem("recently_viewed", JSON.stringify(updatedList));
-  }, [product.slug]);
+    rememberViewed(toCardProduct(product));
+  }, [product]);
 
   return (
     <>
@@ -152,7 +149,7 @@ export default function ProductClient({ product, category, images, relatedProduc
           </div>
         </section>
       )}
-      <RecentlyViewed currentProductSlug={product.slug} />
+      <RecentlyViewed currentProductSlug={product.slug} categories={categories} />
     </>
   );
 }

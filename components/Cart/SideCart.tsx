@@ -43,7 +43,7 @@ export default function SideCart() {
                             cart.map((item) => (
                                 <div key={`${item.id}`} className={`flex gap-4 group ${isLoading ? 'opacity-50 pointer-events-none' : ''} transition-opacity`}>
                                     <div className="relative w-24 aspect-[3/4] bg-stone-100 overflow-hidden">
-                                        <Image src={item.image} alt={item.name} fill className="object-cover" />
+                                        <Image src={item.image} alt={item.name} fill sizes="96px" className="object-cover" />
                                     </div>
                                     <div className="flex-1 flex flex-col justify-between py-1">
                                         <div>

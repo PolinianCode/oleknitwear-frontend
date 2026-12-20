@@ -31,6 +31,13 @@ export interface ApiProduct {
     product_images: ProductImage[];
 }
 
+export type CardProduct = Pick<ApiProduct,
+    | "id" | "name" | "slug" | "category_id" | "featured"
+    | "is_new" | "is_sale" | "is_in_stock" | "is_pre_order"
+    | "price_uah" | "price_pln" | "price_eur" | "price_usd"
+    | "sale_price_uah" | "sale_price_pln" | "sale_price_eur" | "sale_price_usd"
+> & { product_images: Pick<ProductImage, "url" | "sort_order">[] };
+
 export interface ApiCategory {
     id: string;
     name: string;
@@ -160,11 +167,6 @@ export interface ApiOrder {
     items: ApiOrderItem[];
     created_at: string;
     updated_at: string;
-}
-
-export interface PaymentFormData {
-    wayforpayUrl: string;
-    fields: Record<string, string | string[]>;
 }
 
 export interface AuthLoginResponse {

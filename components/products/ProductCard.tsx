@@ -3,24 +3,26 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import type { ApiProduct, ApiCategory } from "@/lib/api/types";
+import type { CardProduct, ApiCategory } from "@/lib/api/types";
 import { useCart } from "@/app/context/CartContext";
 import { useCurrency } from "@/app/context/CurrencyContext";
 
 interface ProductCardProps {
-  product: ApiProduct;
+  product: CardProduct;
   categories?: ApiCategory[];
 }
 
 export default function ProductCard({ product, categories }: ProductCardProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const [hasHovered, setHasHovered] = useState(false);
+  const [isAltLoaded, setIsAltLoaded] = useState(false);
 
   const { addToCart } = useCart();
   const { getPrice, formatPrice } = useCurrency();
 
-  const images = product.product_images
-    ?.sort((a, b) => a.sort_order - b.sort_order)
-    .map(img => img.url) ?? [];
+  const images = [...(product.product_images ?? [])]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map(img => img.url);
 
   const categoryName = categories?.find(c => String(c.id) === String(product.category_id))?.name;
 
@@ -36,7 +38,7 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
     <Link
       href={`/shop/${product.slug}`}
       className="group cursor-pointer animate-fade-up block"
-      onMouseEnter={() => setIsHovered(true)}
+      onMouseEnter={() => { setIsHovered(true); setHasHovered(true); }}
       onMouseLeave={() => setIsHovered(false)}
     >
       <div className="relative aspect-[3/4] overflow-hidden bg-stone-100 rounded-sm">
@@ -58,19 +60,19 @@ export default function ProductCard({ product, categories }: ProductCardProps) {
             alt={`${product.name}${categoryName ? ` — Handmade ${categoryName} by Ole Knitwear` : ''}`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className={`object-cover transition-opacity duration-700 ease-in-out ${isHovered && images[1] ? "opacity-0" : "opacity-100"
+            className={`object-cover transition-opacity duration-700 ease-in-out ${isHovered && isAltLoaded ? "opacity-0" : "opacity-100"
               }`}
           />
         )}
 
-        {images[1] && (
+        {images[1] && hasHovered && (
           <Image
             src={images[1]}
             alt={`${product.name} — alternate view`}
             fill
-            loading="lazy"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className={`object-cover transition-opacity duration-700 ease-in-out ${isHovered ? "opacity-100 scale-105" : "opacity-0"
+            onLoad={() => setIsAltLoaded(true)}
+            className={`object-cover transition-opacity duration-700 ease-in-out ${isHovered && isAltLoaded ? "opacity-100 scale-105" : "opacity-0"
               }`}
           />
         )}

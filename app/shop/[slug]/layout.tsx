@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { getProductBySlug } from '@/lib/api/products';
 import { getCategories } from '@/lib/api/categories';
+import { sortedImageUrls } from '@/lib/products/card';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://ole-knitwear.com';
 
@@ -26,9 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         }
 
         const productUrl = `${baseUrl}/shop/${product.slug}`;
-        const productImages = product.product_images
-            ?.sort((a, b) => a.sort_order - b.sort_order)
-            .map(img => img.url.startsWith('http') ? img.url : `${baseUrl}${img.url}`) ?? [];
+        const productImages = sortedImageUrls(product)
+            .map(url => url.startsWith('http') ? url : `${baseUrl}${url}`);
 
         const category = categories.find(c => String(c.id) === String(product.category_id));
         const description = product.description || `${product.name} — handmade luxury knitwear by Ole Knitwear. Crafted from premium wool with free worldwide shipping.`;

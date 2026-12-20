@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import ProductCard from "@/components/products/ProductCard";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Pagination } from "@/components/Pagination";
-import type { ApiProduct, ApiCategory, ApiPaginationMeta } from "@/lib/api/types";
+import type { CardProduct, ApiCategory, ApiPaginationMeta } from "@/lib/api/types";
 
 const FilterLabel = ({ title }: { title: string }) => (
   <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] mb-4 text-stone-900">{title}</h3>
@@ -20,7 +20,7 @@ interface CurrentFilters {
 }
 
 interface ShopClientProps {
-  products: ApiProduct[];
+  products: CardProduct[];
   categories: ApiCategory[];
   meta: ApiPaginationMeta;
   currentFilters: CurrentFilters;

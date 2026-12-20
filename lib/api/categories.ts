@@ -1,17 +1,22 @@
 import { fetchApi } from "./client";
 import type { ApiCategory, ApiResponse, CreateCategoryPayload, UpdateCategoryPayload } from "./types";
+import { CACHE_TAG_CATEGORIES, CATALOG_REVALIDATE_SECONDS } from "./cache-tags";
+import { revalidateCatalog } from "./revalidate";
 
 export const SWR_KEY_CATEGORIES = "/api/categories";
 
 async function invalidateCategories() {
     const { mutate } = await import("swr");
-    await mutate((key: unknown) => typeof key === "string" && key.startsWith(SWR_KEY_CATEGORIES));
+    await Promise.all([
+        mutate((key: unknown) => typeof key === "string" && key.startsWith(SWR_KEY_CATEGORIES)),
+        revalidateCatalog().catch(() => undefined),
+    ]);
 }
 
-export async function getCategories(signal?: AbortSignal): Promise<ApiCategory[]> {
+export async function getCategories(signal?: AbortSignal, cache?: RequestCache): Promise<ApiCategory[]> {
     const res = await fetchApi<ApiResponse<ApiCategory[]>>("/api/categories", {
         signal,
-        next: { revalidate: 3600, tags: [SWR_KEY_CATEGORIES] },
+        ...(cache ? { cache } : { next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [CACHE_TAG_CATEGORIES] } }),
     });
     return res.data;
 }

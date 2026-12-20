@@ -25,11 +25,11 @@ export default function NotFound() {
 
                 <div className="space-y-4">
                     <h2 className="text-2xl font-serif text-stone-900">
-                        This piece isn't in our collection yet.
+                        This piece isn&apos;t in our collection yet.
                     </h2>
                     <p className="text-stone-500 font-light leading-relaxed">
-                        The page you are looking for might have been moved or doesn't exist.
-                        Perhaps it's time to find your perfect knitwear elsewhere?
+                        The page you are looking for might have been moved or doesn&apos;t exist.
+                        Perhaps it&apos;s time to find your perfect knitwear elsewhere?
                     </p>
                 </div>
 

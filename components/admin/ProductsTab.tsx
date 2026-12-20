@@ -7,7 +7,6 @@ import { ProductModal } from "./ProductModal";
 import { DeleteModal } from "./DeleteModal";
 import { Pagination } from "@/components/Pagination";
 import { formatDate } from "./utils";
-import { getProduct } from "@/lib/api/products";
 
 interface ProductsTabProps {
     products: ApiProduct[];
@@ -24,7 +23,6 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
     const [modalProduct, setModalProduct] = useState<ApiProduct | null>(null);
     const [showAddModal, setShowAddModal] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<ApiProduct | null>(null);
-    const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
 
     const toggleSort = (key: typeof sortKey) => {
         if (sortKey === key) setSortDir(sortDir === "asc" ? "desc" : "asc");
@@ -45,16 +43,8 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
         return mul * (new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
     });
 
-    const handleEdit = async (product: ApiProduct) => {
-        setLoadingProductId(product.id);
-        try {
-            const full = await getProduct(product.id);
-            setModalProduct(full);
-        } catch {
-            setModalProduct(product);
-        } finally {
-            setLoadingProductId(null);
-        }
+    const handleEdit = (product: ApiProduct) => {
+        setModalProduct(product);
     };
 
     const handleSaved = () => {
@@ -162,11 +152,10 @@ export function ProductsTab({ products, categories, loading, page, totalPages, o
                                         <div className="flex items-center justify-end gap-1 sm:opacity-40 sm:group-hover:opacity-100 transition-opacity">
                                             <button
                                                 onClick={() => handleEdit(product)}
-                                                disabled={loadingProductId === product.id}
-                                                className="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors hover:cursor-pointer disabled:opacity-50"
+                                                className="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors hover:cursor-pointer"
                                                 title="Edit"
                                             >
-                                                {loadingProductId === product.id ? <Loader2 size={14} className="animate-spin" /> : <Pencil size={14} />}
+                                                <Pencil size={14} />
                                             </button>
                                             <button
                                                 onClick={() => setDeleteTarget(product)}

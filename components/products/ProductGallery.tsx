@@ -77,6 +77,7 @@ export default function ProductGallery({ images, name }: { images: string[], nam
                 src={img}
                 alt={`${name} thumb ${idx}`}
                 fill
+                sizes="96px"
                 className="object-cover"
               />
             </button>

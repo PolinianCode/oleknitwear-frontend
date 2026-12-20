@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useContext, useCallback, useMemo } from 'react';
 import useSWR from 'swr';
 import { useAuth } from './AuthContext';
 import * as wishlistApi from '@/lib/api/wishlist';
@@ -29,11 +29,17 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         return wishlistData.items || [];
     }, [user, wishlistData]);
 
-    const isInWishlist = (productId: string) => {
-        return wishlistItems.some(item => String(item.product_id) === String(productId));
-    };
+    const wishlistIds = useMemo(
+        () => new Set(wishlistItems.map(item => String(item.product_id))),
+        [wishlistItems]
+    );
 
-    const toggleWishlist = async (productId: string) => {
+    const isInWishlist = useCallback(
+        (productId: string) => wishlistIds.has(String(productId)),
+        [wishlistIds]
+    );
+
+    const toggleWishlist = useCallback(async (productId: string) => {
         if (!user) {
             router.push('/login');
             return;
@@ -45,15 +51,16 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         } catch (e) {
             console.error("Failed to toggle wishlist", e);
         }
-    };
+    }, [user, router, mutateWishlist]);
+
+    const isLoading = authLoading || wishlistLoading;
+    const value = useMemo(
+        () => ({ wishlistItems, isInWishlist, toggleWishlist, isLoading }),
+        [wishlistItems, isInWishlist, toggleWishlist, isLoading]
+    );
 
     return (
-        <WishlistContext.Provider value={{
-            wishlistItems,
-            isInWishlist,
-            toggleWishlist,
-            isLoading: authLoading || wishlistLoading
-        }}>
+        <WishlistContext.Provider value={value}>
             {children}
         </WishlistContext.Provider>
     );

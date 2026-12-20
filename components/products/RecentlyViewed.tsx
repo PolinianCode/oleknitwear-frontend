@@ -1,26 +1,17 @@
 "use client";
-import { useEffect, useState } from "react";
-import { useCategories } from "@/lib/api/hooks";
-import { getProductBySlug } from "@/lib/api/products";
-import type { ApiProduct } from "@/lib/api/types";
+import type { ApiCategory } from "@/lib/api/types";
+import { useRecentlyViewed } from "@/lib/products/recently-viewed";
 import ProductCard from "./ProductCard";
 
-export default function RecentlyViewed({ currentProductSlug }: { currentProductSlug?: string }) {
-    const { categories } = useCategories();
-    const [viewedProducts, setViewedProducts] = useState<ApiProduct[]>([]);
+interface RecentlyViewedProps {
+    currentProductSlug?: string;
+    categories?: ApiCategory[];
+}
 
-    useEffect(() => {
-        const slugs: string[] = JSON.parse(localStorage.getItem("recently_viewed") || "[]");
-        const filtered = slugs.filter((s) => s !== currentProductSlug).slice(0, 4);
-        if (filtered.length === 0) return;
-
-        Promise.allSettled(filtered.map((slug) => getProductBySlug(slug))).then((results) => {
-            const found = results
-                .filter((r): r is PromiseFulfilledResult<ApiProduct> => r.status === "fulfilled")
-                .map((r) => r.value);
-            setViewedProducts(found);
-        });
-    }, [currentProductSlug]);
+export default function RecentlyViewed({ currentProductSlug, categories }: RecentlyViewedProps) {
+    const viewedProducts = useRecentlyViewed()
+        .filter((product) => product.slug !== currentProductSlug)
+        .slice(0, 4);
 
     if (viewedProducts.length === 0) return null;
 

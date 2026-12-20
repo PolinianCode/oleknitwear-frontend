@@ -1,15 +1,15 @@
 "use client";
 
-import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
 import useSWR from 'swr';
 import { useAuth } from './AuthContext';
 import { useCurrency, resolveUnitPrice } from './CurrencyContext';
 import * as cartApi from '@/lib/api/cart';
-import type { ApiProduct } from '@/lib/api/types';
+import type { CardProduct } from '@/lib/api/types';
 
 const GUEST_CART_KEY = "ole_cart_v2";
 const LEGACY_GUEST_CART_KEY = "ole_cart";
-const PLACEHOLDER_IMAGE = "/images/placeholder.png";
+const PLACEHOLDER_IMAGE = "/images/placeholder.svg";
 
 interface CartItem {
     id: string;
@@ -42,7 +42,7 @@ interface GuestCartItem {
 
 interface CartContextType {
     cart: CartItem[];
-    addToCart: (product: ApiProduct, quantity?: number) => Promise<void>;
+    addToCart: (product: CardProduct, quantity?: number) => Promise<void>;
     removeFromCart: (id: string) => Promise<void>;
     updateQuantity: (id: string, delta: number) => Promise<void>;
     isCartOpen: boolean;
@@ -53,12 +53,12 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-function firstImageUrl(product: ApiProduct): string {
+function firstImageUrl(product: CardProduct): string {
     const images = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
     return images[0]?.url ?? PLACEHOLDER_IMAGE;
 }
 
-function toGuestProduct(product: ApiProduct): GuestProduct {
+function toGuestProduct(product: CardProduct): GuestProduct {
     return {
         id: String(product.id),
         name: product.name,
@@ -178,7 +178,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }));
     }, [user, serverCart, guestCart, currency]);
 
-    const addToCart = async (product: ApiProduct, quantity = 1) => {
+    const addToCart = useCallback(async (product: CardProduct, quantity = 1) => {
         const productId = String(product.id);
 
         if (user) {
@@ -201,18 +201,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
 
         setIsCartOpen(true);
-    };
+    }, [user, mutateCart]);
 
-    const removeFromCart = async (id: string) => {
+    const removeFromCart = useCallback(async (id: string) => {
         if (user) {
             const updated = await cartApi.removeCartItem(id);
             await mutateCart(updated, { revalidate: false });
         } else {
             setGuestCart(prev => prev.filter(item => item.product.id !== id));
         }
-    };
+    }, [user, mutateCart]);
 
-    const updateQuantity = async (id: string, delta: number) => {
+    const updateQuantity = useCallback(async (id: string, delta: number) => {
         const item = displayCart.find(entry => entry.id === id);
         if (!item) return;
 
@@ -228,7 +228,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 )
             );
         }
-    };
+    }, [user, displayCart, mutateCart]);
 
     const totalPrice = useMemo(
         () =>
@@ -238,8 +238,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         [displayCart]
     );
 
+    const isLoading = authLoading || cartLoading;
+    const value = useMemo(
+        () => ({ cart: displayCart, addToCart, removeFromCart, updateQuantity, isCartOpen, setIsCartOpen, totalPrice, isLoading }),
+        [displayCart, addToCart, removeFromCart, updateQuantity, isCartOpen, totalPrice, isLoading]
+    );
+
     return (
-        <CartContext.Provider value={{ cart: displayCart, addToCart, removeFromCart, updateQuantity, isCartOpen, setIsCartOpen, totalPrice, isLoading: authLoading || cartLoading }}>
+        <CartContext.Provider value={value}>
             {children}
         </CartContext.Provider>
     );

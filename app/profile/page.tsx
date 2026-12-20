@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/context/AuthContext";
 import { useWishlist } from "@/app/context/WishlistContext";
 import { useCategories } from "@/lib/api/hooks";
-import { useCurrency } from "@/app/context/CurrencyContext";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ProductCard from "@/components/products/ProductCard";
 import { Loader2, LogOut, Mail, User, Heart, MapPin, Check, Pencil } from "lucide-react";
@@ -32,29 +31,27 @@ const emptyAddress: DeliveryAddress = {
   postalCode: "",
 };
 
+function readSavedAddress(): DeliveryAddress {
+  if (typeof window === "undefined") return emptyAddress;
+  try {
+    const saved = localStorage.getItem(ADDRESS_STORAGE_KEY);
+    return saved ? { ...emptyAddress, ...JSON.parse(saved) } : emptyAddress;
+  } catch {
+    localStorage.removeItem(ADDRESS_STORAGE_KEY);
+    return emptyAddress;
+  }
+}
+
 export default function ProfilePage() {
   const { user, isLoading, logout } = useAuth();
   const { wishlistItems } = useWishlist();
   const { categories } = useCategories();
   const router = useRouter();
 
-  const [address, setAddress] = useState<DeliveryAddress>(emptyAddress);
+  const [address, setAddress] = useState<DeliveryAddress>(readSavedAddress);
   const [isEditingAddress, setIsEditingAddress] = useState(false);
-  const [addressForm, setAddressForm] = useState<DeliveryAddress>(emptyAddress);
+  const [addressForm, setAddressForm] = useState<DeliveryAddress>(address);
   const [addressSaved, setAddressSaved] = useState(false);
-
-  useEffect(() => {
-    const saved = localStorage.getItem(ADDRESS_STORAGE_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setAddress(parsed);
-        setAddressForm(parsed);
-      } catch {
-        localStorage.removeItem(ADDRESS_STORAGE_KEY);
-      }
-    }
-  }, []);
 
   if (isLoading) {
     return (

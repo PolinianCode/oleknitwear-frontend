@@ -131,7 +131,7 @@ export function OrdersTab({ orders, loading, page, totalPages, onPageChange, mut
                                                         <div key={item.id} className="flex gap-3 items-center">
                                                             {item.product_image && (
                                                                 <div className="relative w-10 aspect-[3/4] bg-stone-100 overflow-hidden rounded-sm flex-shrink-0">
-                                                                    <Image src={item.product_image} alt={item.product_name} fill className="object-cover" />
+                                                                    <Image src={item.product_image} alt={item.product_name} fill sizes="40px" className="object-cover" />
                                                                 </div>
                                                             )}
                                                             <div className="flex-1 min-w-0">

@@ -23,9 +23,11 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
 
-  useEffect(() => {
+  const [menuPathname, setMenuPathname] = useState(pathname);
+  if (menuPathname !== pathname) {
+    setMenuPathname(pathname);
     setIsMenuOpen(false);
-  }, [pathname]);
+  }
 
   useEffect(() => {
     if (isMenuOpen) {
@@ -43,7 +45,8 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -116,6 +119,7 @@ export default function Header({ categories }: { categories: ApiCategory[] }) {
                 src="/images/logo.png"
                 alt="Ole Knitwear Logotype"
                 fill
+                sizes="120px"
                 className={`object-contain transition-all duration-300`}
                 priority
               />

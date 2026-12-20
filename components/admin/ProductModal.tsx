@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Plus, X, Upload, Loader2, ChevronUp, ChevronDown } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { createProduct, updateProduct } from "@/lib/api/products";
-import { uploadImage } from "@/lib/api/upload";
+import { uploadImage, deleteUploadedImage } from "@/lib/api/upload";
 import type { ApiProduct, ApiCategory, MetadataEntry } from "@/lib/api/types";
 import { metadataToEntries, entriesToMetadata } from "./utils";
 
@@ -132,15 +132,8 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
         setUploading(true);
         setError("");
         try {
-            const newImages: ImageItem[] = [];
-            for (const file of Array.from(files)) {
-                const url = await uploadImage(file);
-                newImages.push({
-                    url,
-                    tempId: crypto.randomUUID(),
-                });
-            }
-            setImages((prev) => [...prev, ...newImages]);
+            const urls = await Promise.all(Array.from(files).map((file) => uploadImage(file)));
+            setImages((prev) => [...prev, ...urls.map((url) => ({ url, tempId: crypto.randomUUID() }))]);
         } catch (err) {
             setError(err instanceof ApiError ? err.message : "Failed to upload image");
         } finally {
@@ -170,21 +163,10 @@ export function ProductModal({ product, categories, onClose, onSaved }: ProductM
     const deleteImage = async (index: number) => {
         const image = images[index];
 
-        // Create mode: delete from R2 immediately (optional endpoint)
-        if (!isEdit && !image.id) {
-            try {
-                await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload/delete`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url: image.url }),
-                    credentials: 'include',
-                });
-            } catch {
-                // Best-effort cleanup
-            }
+        if (!image.id) {
+            deleteUploadedImage(image.url).catch(() => undefined);
         }
 
-        // Remove from UI (backend will handle R2 cleanup on save for edit mode)
         setImages((prev) => prev.filter((_, i) => i !== index));
     };
 

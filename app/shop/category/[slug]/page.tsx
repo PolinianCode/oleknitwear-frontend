@@ -1,56 +1,18 @@
-import { getProducts } from "@/lib/api/products";
-import { getCategories } from "@/lib/api/categories";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ShopClient from "../../ShopClient";
+import { loadListing, itemListElements, type ListingSearchParams } from "../../listing";
 
 const siteUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://ole-knitwear.com";
-
-interface CategorySearchParams {
-  page?: string;
-  is_new?: string;
-  is_sale?: string;
-  is_in_stock?: string;
-  is_pre_order?: string;
-}
-
-export async function generateStaticParams() {
-  const categories = await getCategories();
-  return categories.map((c) => ({ slug: c.slug }));
-}
-
-export const revalidate = 3600;
 
 export default async function CategoryPage({
   params,
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<CategorySearchParams>;
+  searchParams: Promise<Omit<ListingSearchParams, "cat">>;
 }) {
-  const [categories, { slug }, sp] = await Promise.all([
-    getCategories(),
-    params,
-    searchParams,
-  ]);
-
-  const page = Math.max(1, Number(sp.page) || 1);
-  const isNew = sp.is_new === "true";
-  const isSale = sp.is_sale === "true";
-  const isInStock = sp.is_in_stock === "true";
-  const isPreOrder = sp.is_pre_order === "true";
-
-  const category = categories.find(c => c.slug === slug);
-  const categoryId = category ? Number(category.id) : undefined;
-
-  const { data: products, meta } = await getProducts({
-    page,
-    limit: 10,
-    categoryId,
-    isNew: isNew || undefined,
-    isSale: isSale || undefined,
-    isInStock: isInStock || undefined,
-    isPreOrder: isPreOrder || undefined,
-  });
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const { categories, category, page, meta, products, filters } = await loadListing(slug, sp);
 
   const itemListJsonLd = category ? {
     "@context": "https://schema.org",
@@ -61,12 +23,7 @@ export default async function CategoryPage({
     "mainEntity": {
       "@type": "ItemList",
       "numberOfItems": meta.total,
-      "itemListElement": products.map((product, index) => ({
-        "@type": "ListItem",
-        "position": (page - 1) * 10 + index + 1,
-        "url": `${siteUrl}/shop/${product.slug}`,
-        "name": product.name,
-      })),
+      "itemListElement": itemListElements(siteUrl, page, products),
     },
   } : null;
 
@@ -95,13 +52,7 @@ export default async function CategoryPage({
           products={products}
           categories={categories}
           meta={meta}
-          currentFilters={{
-            category: slug,
-            isNew,
-            isSale,
-            isInStock,
-            isPreOrder,
-          }}
+          currentFilters={{ category: slug, ...filters }}
         />
       </div>
     </main>

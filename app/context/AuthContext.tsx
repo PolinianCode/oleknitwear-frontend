@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import * as authApi from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/auth";
 import { readSessionExp, refreshSession } from "@/lib/api/client";
@@ -54,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (hasLiveToken && cached) {
         setUser(cached);
         setIsLoading(false);
+        return;
       }
 
       try {
@@ -112,8 +113,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  const value = useMemo(
+    () => ({ user, isLoading, login, register, logout }),
+    [user, isLoading, login, register, logout]
+  );
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

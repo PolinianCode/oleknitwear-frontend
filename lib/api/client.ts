@@ -1,5 +1,6 @@
 const isServer = typeof window === "undefined";
 export const BASE_URL = isServer ? (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080") : "";
+const INTERNAL_API_KEY = isServer ? process.env.INTERNAL_API_KEY : undefined;
 
 const CLOCK_SKEW_MS = 60_000;
 
@@ -69,6 +70,7 @@ export async function fetchApi<T>(
         credentials: "include",
         headers: {
             "Content-Type": "application/json",
+            ...(INTERNAL_API_KEY ? { "x-internal-key": INTERNAL_API_KEY } : {}),
             ...options?.headers,
         },
     };
