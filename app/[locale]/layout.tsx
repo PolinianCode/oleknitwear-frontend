@@ -30,8 +30,6 @@ const playfair = Playfair_Display({
   variable: "--font-serif",
 });
 
-export const dynamicParams = false;
-
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));
 }
